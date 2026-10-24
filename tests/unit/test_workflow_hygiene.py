@@ -507,3 +507,31 @@ def test_the_hosted_check_holds_no_secret_and_uses_the_clusters_pins() -> None:
     assert reference["format"] == "aero.hosted-repro.reference/v1" and reference["band"] == 0.01
     assert "--executor local-container" in text and "band --record" in text
     assert "negative --sif" in text, "the byte-flipped SIF step (ADR-053) is part of the check"
+
+
+# --- Stage 23: the MinIO keys only where DVC pulls (least privilege) --------------------------
+
+_DVC_KEY = re.compile(r"secrets\.AERO_DVC_|AWS_(ACCESS_KEY_ID|SECRET_ACCESS_KEY)")
+
+
+def test_the_dvc_keys_reach_only_a_step_that_pulls() -> None:
+    """Since O-07 (ADR-052) no provenance term reads the DVC remote, so the keys are exposed only
+    to a step whose own `run` is a `dvc pull`: today, vv-transonic's targeted ONERA M6 mesh pull.
+    A workflow- or job-level `env` would hand them to every step, so they may not appear there."""
+    holders = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        wf = _load(path)
+        assert not _DVC_KEY.search(yaml.safe_dump(wf.get("env") or {})), (
+            f"{path.name}: top-level env"
+        )
+        for job_name, job in (wf.get("jobs") or {}).items():
+            assert not _DVC_KEY.search(yaml.safe_dump(job.get("env") or {})), (
+                f"{path.name}:{job_name}: job-level env"
+            )
+            for step in job.get("steps") or []:
+                if _DVC_KEY.search(yaml.safe_dump(step.get("env") or {})):
+                    holders.append((path.name, step.get("name")))
+                    assert "dvc pull" in (step.get("run") or ""), (
+                        f"{path.name}:{step.get('name')}: holds the DVC keys but does not pull"
+                    )
+    assert holders == [("vv-transonic.yml", "Fetch the ONERA M6 mesh (DVC, fail-loud)")]
