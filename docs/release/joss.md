@@ -35,8 +35,9 @@ JOSS PDF on every PR that touches `paper/`.
    the manuscript. The statement is the operator's own words, like the AI human-review statement.
    It goes in the paper's Acknowledgements, next to the funding sentence.
 
-The Stage-17 surrogate certificate expires 2027-01-20, and the release checks inside the JOSS gate
-require at least 30 days of validity. So the gate passes only through **2026-12-21**. After that the
+The Stage-17 surrogate certificate expires 2027-01-20, and the crate check inside the JOSS gate
+requires more than 30 days of validity (the release gate accepts a disclosed expiry since v0.1.2,
+ADR-049 R2). So the gate passes only through **2026-12-21**. After that the
 certificate is re-certified first (compute; a new ADR), or the expiry stands as a stated
 limitation and the gate's margin is an operator decision. With the submission deferred, this
 decision comes with the resumption.
