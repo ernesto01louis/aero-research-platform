@@ -49,10 +49,33 @@ This stage replaces each row with a run whose four terms are content addresses, 
 |---|---|---|
 | D1 | Does the gate count only runs with the v1 schemes? | `aero vv report --latest` reads the newest run per case and stack, whatever its schemes. A strict filter would turn the 7 pre-Stage-23 passes into `missing` until they are re-run, which this stage does anyway. The alternative is display-only: show the scheme beside each row |
 | D2 | The registry path for the coupled and external-geometry cases | `turek_hron_fsi3` must run through `aero vv run --case` (the Stage-19 driver is refused until ported), but the CLI's executor ceiling is 30 min (`LocalSSHExecutor` default) and FSI3 needs about 20 h: a detached long-job path is needed. The `aero vv run` path for the Turek-Hron CFD pair is single-shot, with no mesh ladder (promoting the ladder is ledgered): run it single-shot, or promote the ladder first |
-| D3 | The compute plan (ADR-051 D3) | For each case: the wall-time estimate from its recorded runs (read MLflow, read-only), the `run_long.sh` session, reap and timeout plan, and the order. **Both `vv` runners and every solve share the one aero-build host:** never start two long solves at once (Stage 23 lost a FULL run to that). Include the total, and which cases run overnight |
+| D3 | The compute plan (ADR-051 D3) | For each case: the wall-time estimate from its recorded runs (read MLflow, read-only), the `run_long.sh` session, reap and timeout plan, and the order. **Both `vv` runners and every solve share the one aero-build host:** never start two long solves at once (Stage 23 lost a FULL run to that). Include the total, and which cases run overnight. Start from the measured wall times below |
 | D4 | What a "first diagnosis" is, and where it lives | per failing case: the measured vs reference values, the tolerance, the log evidence, and a ranked hypothesis list. Never relabel; never relax; never write a crate under `data/vv/` |
 | D5 | Do PR-branch CI runs count as registry evidence? | they log to the same experiment (`ci_event` tag); D1's filter may need to exclude them |
 | D6 | `dataset_hash` (ADR-052 left it on the sync-state meaning) | it backs the Stage-17 certificate's data gate; the certificate expires **2027-01-20**. Its ADR is due before the renewal, and may be this stage's or Stage 25's |
+
+### Measured wall times, the compute plan's starting point
+
+Read on 2026-12-24 from the run directories on `aero-nfs` (first case file to last solver write), the
+CI logs and the stage handoffs. MLflow does not hold wall times: a run is logged after its solve.
+
+| Case | Longest recorded run | Source |
+|---|---|---|
+| `flapping_wing_wbd2004`, `_advanced`, `_delayed` | 24.3 to 24.4 h each; the three ran at the same time | `flap_*`, 2026-07 |
+| `turek_hron_fsi3` | 20.3 h | Stage-19 handoff |
+| `plunging_airfoil_hg2007` (the St 0.4 base case) | 9.7 h | 75 directories |
+| `plunging_airfoil_hg2007_st02`, `_st02_lm`, `_st03`, `_st03_lm` | 8.9, 9.9, 7.1 and 7.9 h | 2026-07 |
+| `turek_hron_cfd3` | 2.5 h | Stage-18 handoff |
+| `oscillating_cylinder_lockin` | about 1.3 h (5.4 h weekly job less hg2007's 4 h ceiling) | `moving-vv` |
+| the four `vv-smoke` cases and the bump's grid sweep | 34 min together | nightly |
+| `turek_hron_cfd2`, `t3a_flat_plate_transition` | minutes | run directories |
+| `hg2007_rigid_foil` | not re-derived here; Stage 20 measured coupled foil runs of 31 h and more | Stage-20 handoff |
+
+- `plunging_airfoil_hg2007` can't finish under `moving-vv`'s 4 h ceiling (14400 s). The weekly job has
+  therefore failed on it every week, and each attempt costs 4 h of `aero-dev`. The compute plan
+  decides its ceiling or its schedule.
+- `moving-vv` solves on `aero-dev` (16 cores); everything else solves on `aero-build` (8 cores). Check
+  that `aero-dev` answers over SSH before planning on it (Stage-23 handoff §6).
 
 ## Deliverables
 
@@ -99,7 +122,8 @@ This stage replaces each row with a run whose four terms are content addresses, 
 - **Refused, exit 4 (ledgered):** RunPod solver paths, `aero surrogate train`, the historical stage
   drivers (ported: `stage11_moving_vv`, `stage18_turek_hron` and `hosted_repro`), the Stage-20
   numerics screen, and the hg2007 restart.
-- **One host for everything:** both `vv` runners and every solve run on aero-build. The V&V
+- **One host for the PR and nightly jobs:** both `vv` runners and their solves run on aero-build
+  (`moving-vv` solves on aero-dev). The V&V
   executor ceiling is 45 min (`cylinder_strouhal_re100` takes about 28 min alone). Long solves go
   through `scripts/run_long.sh` with REAP on; never use `run_long.sh wait`.
 - **CI and merging:**

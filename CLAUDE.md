@@ -543,8 +543,8 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
   - **The hosted check** (ADR-050): `hosted-repro.yml` and `scripts/hosted_repro.py` run the
     cluster's own SIF on a hosted runner. `cf_mid` is gated within 1 % of a committed cluster
     reference.
-  - **One host:** both `vv` runners solve on the one aero-build, so never start two FULL runs at
-    once. The independent read-back of a run is `scripts/provenance_readback.py`.
+  - **One host:** the PR and nightly V&V jobs all solve on the one aero-build, so never start two FULL
+    runs at once (`moving-vv` solves on aero-dev). The independent read-back of a run is `scripts/provenance_readback.py`.
 
 ## Pointers (do not re-derive — read these)
 

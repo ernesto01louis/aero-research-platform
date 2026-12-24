@@ -33,12 +33,12 @@ next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 
 | # | Deliverable (verbatim from the stage prompt) | Status | Note |
 |---|---|:-:|---|
-| 1 | Bookkeeping (first commit) | ✅ | `.aero-stage` 23, Dependabot prefix `ci(stage-23)`, this handoff, README regenerated; moving-vv's H-09 guard fixed in the same PR (Stage-22 left-over 1) |
+| 1 | Bookkeeping (first commit) | ✅ | `.aero-stage` 23, Dependabot prefix `ci(stage-23)`, this handoff, README regenerated; moving-vv's H-09 guard fixed in the same PR (Stage-22 left-over 1). Proved by the 2026-10-25 schedule (run 40172103740): it measured again, `oscillating_cylinder_lockin` PASS, `plunging_airfoil_hg2007` rc 124 at the 14400 s ceiling |
 | 2 | O-07, a content-addressed `dvc_input_hash` | ✅ | ADR-052 accepted 2026-10-21 (D1/D2/D4); built in PR 7 (#81) with the CONSTITUTION Invariant 3 amendment; **merged 2026-10-23 05:38 UTC by the operator (squash `3b02461`), with the recorded approval but 39 h into the ≥72 h window** (§3; re-affirmation after 2026-10-24 14:38 UTC pending) |
-| 3 | O-08, the SIF re-hashed at launch | ⚠️ | ADR-053 accepted 2026-10-21 (PR 3); the guard is built and tested (PR 6, `stage-23-o08-guard`: 1661 unit tests, mypy strict clean), not yet merged; from its merge every tuple's container term is `sif-sha256-verified-at-launch/v1` |
+| 3 | O-08, the SIF re-hashed at launch | ✅ | ADR-053 accepted 2026-10-21; **merged 2026-10-22 16:02 UTC (#80, squash `07937a4`)**. From there every tuple's container term is `sif-sha256-verified-at-launch/v1` |
 | 4 | The end-to-end proof | ⚠️ | ADR-050 accepted as amended 2026-10-21. **Both cluster solves done and read back (§4, E2E-1):** `turek_hron_cfd2` on clean `main` `3b02461` (2026-10-23, PASS), and the Blasius reference through the hosted driver on clean `main` `08b512c` (2026-10-24, `cf_mid` 0.0030119608), committed as `ci/hosted-repro/reference.json`. Still to do: the hosted run itself (PR 8b's workflow; needs the published SIF), then the citable dispatch on `main` |
-| 5 | The lock refresh for the pip-audit advisories | ⚠️ | PR 2 open: re-measured 2026-10-21 at 179 rows = 116 advisories in 21 packages; after `uv lock -P` on the 20 fixable packages only diskcache's PYSEC-2026-2447 (no fix) remains, waived with a dated rationale; licence scan 302 packages, 0 FAIL, no exception change; self-hosted V&V jobs install from the lock; the PR's FULL run is the evidence |
-| 6 | The close: `v0.1.2` | ❌ | release PR, then the operator cuts the tag (by 2026-12-21 UTC, the Stage-17 certificate margin) |
+| 5 | The lock refresh for the pip-audit advisories | ✅ | **#77 merged 2026-10-21 (`e9f1b42`)**: 116 advisories in 21 packages down to one (diskcache's PYSEC-2026-2447, no fix, waived with a review date); the self-hosted V&V jobs install from the lock. **Second refresh 2026-12-24 (#85)** for the advisories published since: only orjson 3.13.0 (PYSEC-2026-4403 to 4406) and pillow 13.0.0 (CVE-2026-137940) remain, and neither has a fixed release. No waiver was added |
+| 6 | The close: `v0.1.2` | ❌ | release PR, then the operator cuts the tag. The planned date, 2026-12-21, has passed, and the readiness check's certificate rule now refuses every release (§3) |
 
 (✅ = done, ⚠️ = partial, ❌ = not done / blocked)
 
@@ -46,19 +46,17 @@ next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 
 | PR | What | FULL `vv-required` | Operator action before merge |
 |---|---|:-:|---|
-| 1 | open the stage; moving-vv dispatch-input guard | — | — |
-| 2 | lock refresh (deliverable 5); self-hosted V&V jobs install from the lock | yes | review any licence-exception move |
-| 3 | ADR-052, ADR-053, ADR-050 amended (names and golden values frozen) | — | accept ADR-053 and ADR-050 |
-| 4 | migration `006_provenance_schemes` | — | `alembic upgrade head` before PR 5's first push |
+| 1 (#76) | open the stage; moving-vv dispatch-input guard — **merged 2026-10-21, `ae04ca9`** | — | — |
+| 2 (#77) | lock refresh (deliverable 5); self-hosted V&V jobs install from the lock — **merged 2026-10-21, `e9f1b42`** | yes | review any licence-exception move |
+| 3 (#78) | ADR-052, ADR-053, ADR-050 amended (names and golden values frozen) — **merged 2026-10-21, `a5e36e2`** | — | accept ADR-053 and ADR-050 |
+| 4 (#78) | migration `006_provenance_schemes` — merged with PR 3 | — | `alembic upgrade head` before PR 5's first push (done 2026-10-21) |
 | 5 (#79) | `ProvenanceTupleV2` with per-term schemes (v0 labels), scheme tags and mirror columns — **merged 2026-10-22 09:04 UTC by the operator, squash `6cfa401`** (ADR-052 D4's first boundary) | yes | — |
 | 6 (#80) | O-08: the SIF re-hashed before every launch — **merged 2026-10-22 16:02 UTC by the operator, squash `07937a4`** (ADR-053's boundary; FULL run on `ef8f81c`: 3 passed, 1 xfailed) | yes | read-only digest check of the preCICE/CalculiX SIFs (done 2026-10-21, all match) |
 | 7 (#81) | O-07 + the Invariant 3 item-2 amendment — **merged 2026-10-23 05:38 UTC by the operator, squash `3b02461`** (both terms v1 from here); opened 2026-10-21 14:38 UTC, so 39 h into the ≥72 h window | yes | approval recorded 05:38 UTC; re-affirm after 2026-10-24 14:38 UTC |
 | — | two cluster solves, read back (no PR) | — | approve the two verification-scale solves |
 | 8a (#84) | ADR-050's executor and driver: `LocalContainerExecutor`, `scripts/hosted_repro.py`, the runner's `log_scalars` — **merged 2026-10-24 16:59 UTC by the operator, squash `08b512c`** (#82, the same tree, was closed for a 101-character header) | yes | — |
 | — | the cluster reference: `hosted_repro.py run --executor local-ssh` on clean `main` `08b512c` — **done 2026-10-24**, MLflow `b15cf3c1…`, `cf_mid` 0.0030119608 | — | — |
-| 8b | `ci/hosted-repro/reference.json` and `hosted-repro.yml`; its PR run is the first execution | — | publish `openfoam-esi.sif` as `sif-openfoam-esi-c9d7f329` (pre-release) |
-| 9 | MinIO keys only in steps that `dvc pull` (#83, replaced by a PR from `main`) | — | rotate the keys (open item) |
-| 10 | SECURITY.md erratum, ledger, proof record | — | — |
+| 8b, 9 and 10 (#85) | One PR since 2026-12-24 (§3): the hosted check (`ci/hosted-repro/reference.json`, `hosted-repro.yml`), the MinIO keys only in steps that `dvc pull` (replaces #83), the SECURITY.md erratum, ledger and Stage-24 draft, the second lock refresh, and Dependabot's action bumps (replaces #86) | yes | publish `openfoam-esi.sif` as `sif-openfoam-esi-c9d7f329` (pre-release); rotate the MinIO keys (open item) |
 | 11 | release `v0.1.2` and the Stage-24 prompt | yes | cut the tag |
 
 ### The two terms at open (the definitions being replaced)
@@ -202,6 +200,18 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   operator kept the merge and re-affirms after the window. A revert would have added two semantics
   boundaries on `main` for a window whose only reviewer had already approved. ADR-052's Status line
   records it.
+- **PRs 8b, 9 and 10 became one PR, #85 (2026-12-24).** The operator asked for a better route than the
+  plan where one exists. Nothing merged between 2026-10-24 and 2026-12-24, each merge is an operator
+  act, and #83 and #86 needed the same FULL run as #85. One PR leaves two merges and the tag. #83
+  (built on the pre-squash stack) and #86 (Dependabot: setup-python 7.1.0, setup-uv 10.3.3; both
+  pins checked against their upstream tags) are contained in it. The order ADR-050 D5 asks for is
+  kept: the cluster reference was committed before the workflow's first execution.
+- **The release readiness check can no longer pass as written.** ADR-049 R2 refuses a release unless
+  every cited surrogate certificate has more than 30 days left. The date is read from the committed
+  Stage-17 crate (expires 2027-01-20T12:31Z). That crate is immutable, so renewing the certificate
+  does not change what the check reads: from 2026-12-21 on it refuses every release of any
+  content. `docs/release/joss.md` leaves the margin to the operator. The release PR proposes the
+  amendment; its merge is the decision.
 - **"Ride-alongs only if 1–6 are done"** cannot hold literally: H-34/H-35 change code paths the tag
   gate compares, so any ride-along merges before the release PR's bump commit.
 
@@ -278,6 +288,18 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   declaration table and goldens, the parser against `yaml.safe_load` on every committed pointer,
   every refusal, the read path in a temp checkout, the AST check of every call site, and an
   audit-hook test that no case opens an undeclared DVC output).
+  - **First cluster evidence** (#81's CI on `abe08bb`, merge ref `c825b18`, 2026-10-22): 9 MLflow
+    runs on aero-build, every one with both v1 schemes, `dvc_input_hash` `1ef5b7d9…` (the empty
+    set, never `44136fa3…`), `dvc_inputs` `{"inputs":[]}`, and `c9d7f329…` for
+    `openfoam-esi.sif`. The cases were Blasius ×2, cylinder ×2, laminar airfoil ×2, TMR flat
+    plate ×2 (its known `fail`) and the `aero run naca0012` walking skeleton.
+    `provenance-completeness` found the mirror row byte-equal to the tags. CI runs pass
+    `allow_dirty=True`, so the clean-tree proof is E2E-1's.
+- **The second lock refresh** (#85, 2026-12-24): `uv lock -P` for filelock, graphql-core, hydra-core,
+  mlflow, msgpack, numcodecs, opentelemetry-api, orjson, pyasn1, semver, sqlparse and virtualenv;
+  python-discovery and the opentelemetry and mlflow companions moved with them, python-multipart was
+  added and importlib-metadata removed. `ci/licence/metadata-snapshot.json` refreshed: 302 packages,
+  0 FAIL, no exception moved.
 - **The hosted check's executor and driver** (PR 8a, ADR-050):
   - `aero/orchestration/local_container.py`: `LocalContainerExecutor` runs each command in a local
     `bash`, with no SSH, under the `Executor` contract. Long jobs merge stderr into stdout, as a
@@ -361,8 +383,6 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   no longer answers (measured 2026-10-22); the NAS's MinIO is at `192.168.2.60:9000`. Repointing
   it is exactly PR #21, which stays "leave unless the operator asks". (#83, built on the
   pre-squash stack, was replaced by a PR from `main` with the same change.)
-- Planned: `hosted-repro.yml` (PR 8b, #85).
-
 - **`hosted-repro.yml`** (PR 8b, ADR-050 D5): ubuntu-24.04, `contents: read`, no secret; weekly,
   `workflow_dispatch`, and PRs into `main` that touch its paths. It installs the cluster's pinned
   Apptainer `.deb` and downloads `openfoam-esi.sif` from the `sif-openfoam-esi-c9d7f329`
@@ -414,13 +434,23 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   a duplicate `run_long.sh` session (rc 1, run 39757494577). The bytes were identical (same spec,
   deterministic `blockMesh`), but two runs shared one directory. Fixed in PR 6: the id carries a
   random 6-hex suffix, and an existing run directory is refused, never reused.
+- **A Dependabot PR gets none of the repository's Actions secrets**, so `provenance-completeness` (a
+  required context) and `vv-smoke` fail on it within seconds (#86). Take the bump into an ordinary PR
+  after checking each new pin against its upstream tag.
+- **`aero-dev` (CT 211) has dropped all inbound traffic since the host restart of 2026-12-20.** Its
+  `ufw.service` failed at boot (`iptables-restore: line 2 failed: No chain/target/match by that name`)
+  after setting the INPUT policy to DROP, so SSH times out. The other seven aero LXCs are fine.
+  Only `moving-vv` solves there: its 2026-12-20 run failed after a minute with ssh 255. The earlier
+  weekly runs measured (cylinder PASS, hg2007 at its ceiling), except 2026-11-01, when the runner
+  lost its connection. The fix is `systemctl restart ufw` inside CT 211 (operator item, §7).
 - **The hermetic provenance suites (`tests/stage_04`, `tests/stage_20`) run in no CI job**;
   `tests/stage_04/test_provenance_logging.py:87` is stale (5 insert parameters, `db.py` sends 6).
 
 ## 7. Open items for the next stage (and beyond)
 
-- **Operator, from 2026-10-24 14:38 UTC:** re-affirm the CONSTITUTION Invariant 3 amendment on #81
-  (merged early, §3), e.g. "Re-affirmed after the full 72 h amendment window: no change."
+- **Operator:** restart the firewall service in CT 211 `aero-dev` (§6).
+- **Operator, outstanding since 2026-10-24 14:38 UTC** (checked 2026-12-24: no such comment on #81):
+  re-affirm the CONSTITUTION Invariant 3 amendment on #81 (merged early, §3), e.g. "Re-affirmed after the full 72 h amendment window: no change."
 - **Operator:** rotate the MinIO keys for aero-minio (LXC 212) and aero-nas, then update
   `.dvc/config.local` and the `AERO_DVC_*` repo secrets; verify with `ls` and one targeted
   `dvc status -c data/meshes/su2/onera_m6.su2.dvc`. After O-07 the four-tuple no longer touches the
@@ -428,8 +458,11 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   world-readable (`-rw-r--r--`, root, 2026-06-02; found 2026-10-22 by `stat` alone). Update it in
   the same rotation and `chmod 600` it. The Vault copy (`aero/minio/dvc-sa`) waits for Vault 217
   to be unsealed.
-- The Stage-24 prompt (`docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`) is written
-  before the close.
+- **orjson and pillow** each carry an advisory with no fixed release (deliverable 5). Refresh them
+  when one exists. The diskcache waiver is due for review by 2027-01-31, and a unit test fails after
+  that date.
+- The Stage-24 prompt (`docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`) is drafted;
+  the release PR finalises it.
 
 ## 8. Pointers for the next session
 
@@ -447,6 +480,6 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 
 - **High confidence:** the measured state in §1 (two independent read-only MLflow reads; the SIF
   hashes on aero-build).
-- **Risks:** the ≥72 h amendment window and the operator's approvals sit on the path to the
-  2026-12-21 tag deadline; the hosted runner's Apptainer behaviour is unmeasured until its first
+- **Risks:** the ≥72 h amendment window and the operator's approvals sat on the path to the
+  2026-12-21 tag date, which passed; the hosted runner's Apptainer behaviour is unmeasured until its first
   PR run; the self-hosted queue paces every PR (45–60 min per cycle).

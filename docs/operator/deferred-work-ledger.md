@@ -414,6 +414,13 @@ visible; it fixes none of the physics or solver problems.
 - [ ] **`tests/stage_*` runs in no CI job.** `tests/stage_04/test_hydra_config.py` has been stale since
   `CaseSpec` gained `section`; Stage 23 ported its provenance contract into `tests/unit`.
 
+- [ ] **orjson 3.13.0 (PYSEC-2026-4403 to 4406) and pillow 13.0.0 (CVE-2026-137940) have no fixed
+  release** (2026-12-24). The informational `pip-audit` job stays red on them. Refresh with
+  `uv lock -P` when a fix exists. No waiver: the waiver set is an operator decision.
+- [ ] **`aero-dev` came up from the 2026-12-20 host restart with a half-loaded firewall** (Stage-23
+  handoff §6). If it happens again after the restart of `ufw`, give the unit a retry in the
+  `aero-base` Ansible role.
+
 ## What a CFD specialist would probe — carried from the Stage-23 re-evaluation (2026-10-24)
 
 An outside review of the optimizer (2026-10-15, re-read and checked against `main` on 2026-10-24)

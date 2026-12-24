@@ -23,6 +23,24 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
   `dvc_input_hash_scheme` / `container_sif_sha256_scheme` / `container_sif_name` / `dvc_inputs`
   tags, and migration `006_provenance_schemes` (nullable mirror columns, no backfill).
 
+### Added — a CFD number anyone can re-run (Stage 23, ADR-050)
+
+- **`hosted-repro.yml`** runs the laminar flat plate on a clean GitHub-hosted runner, with the
+  cluster's own container and no secret. It gates the mid-plate skin friction within 1 % of a
+  committed cluster reference (`ci/hosted-repro/reference.json`), and proves that a container with
+  one changed byte is refused. `scripts/hosted_repro.py` is the driver.
+- **`scripts/provenance_readback.py`** recomputes a run's provenance from git alone, without
+  importing `aero`.
+
+### Security (Stage 23)
+
+- **The DVC storage keys reach only the one CI step that pulls.** Eleven steps in six workflows no
+  longer receive them.
+- **The lock is refreshed twice** (2026-10-21 and 2026-12-24) for published advisories. orjson and
+  pillow each keep an advisory that has no fixed release; diskcache's is waived with a review date.
+- SECURITY.md states the integrity limits per provenance scheme and corrects an unsupported
+  sentence about pre-Stage-23 runs.
+
 ## [0.1.1] - 2026-10-16
 
 Stage 22, the first foundation stage of ADR-051 (an honest V&V report). It changes what the
