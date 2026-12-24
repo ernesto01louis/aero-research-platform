@@ -30,7 +30,9 @@ A concept DOI can be **reserved** before the first release and written into
 
 1. The operator tags the release (`vX.Y.Z`; `tag-handoff-gate` must go green), then creates and
    **publishes** a GitHub Release from the tag, with the artifacts from `release-readiness.yml`
-   attached. A draft or a pre-release mints nothing.
+   attached. A draft mints nothing. **Do not count on that for a pre-release:** Zenodo's GitHub
+   integration skips only drafts (`invenio_github/receivers.py`, read 2026-12-24), so a pre-release
+   in this repository must be expected to mint a permanent version DOI.
 2. The Zenodo webhook archives the tarball automatically and mints a **version
    DOI**; the concept DOI updates to point at it.
 3. No manual upload step — the GitHub Release is the trigger.

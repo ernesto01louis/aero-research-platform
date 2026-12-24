@@ -20,8 +20,10 @@
     window** that opened at 14:38 UTC on 2026-10-21: about 33 h short of the window CONSTITUTION's
     "Amendment process" step 3 requires. The operator chose to keep the merge rather than revert it.
     A revert would have added two more semantics boundaries on `main` (v1 → v0 → v1) to protect a
-    window whose only reviewer had already approved. The operator re-affirms the amendment on #81
-    after the window ends (2026-10-24 14:38 UTC), and that comment is recorded here when it exists.
+    window whose only reviewer had already approved. **Re-affirmed on 2026-12-24, after the window**
+    (it ended 2026-10-24 14:38 UTC): "Re-affirmed after the full 72 h amendment window: no change."
+    The operator approved the sentence in the session; the agent posted it on #81
+    ([comment](https://github.com/ernesto01louis/aero-research-platform/pull/81#issuecomment-8036121827)).
 - **Date:** 2026-10-21
 - **Deciders:** Operator (Louis Ernesto Schulte Moredo); Claude Code agent (Stage 23)
 - **Stage:** 23 (Foundation II, ADR-051 row 23)
