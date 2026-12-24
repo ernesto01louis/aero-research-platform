@@ -14,12 +14,15 @@ next_stage: 24
 next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 ---
 
-# Stage 23 — Foundation II: Provenance You Can Trust — COMPLETE (v0.1.2)
+# Stage 23 — Foundation II: Provenance You Can Trust — COMPLETE (v0.1.2 tagged)
 
 > **Stage 23 is `complete`.** Deliverables 1–5 are merged on `main` (#76 to #81, #84, #85), and the
 > release PR carries deliverable 6. `git_sha_end` is that PR's last code commit (`8b7580f`). The
 > commits after it are docs only, so the tagged squash commit has the same code tree, which
-> `check_release_tag.sh` checks.
+> `check_release_tag.sh` checks. **`v0.1.2` is tagged (2026-12-24).** #87 merged at 16:12 UTC as
+> `e4df15d`; `release_readiness.py --gate release --online` printed `READY TO TAG v0.1.2 at e4df15d`
+> (12/12 PASS); the agent cut the annotated tag (object `81b7a94`) on the operator's delegation;
+> `tag-handoff-gate` run 51622477848 succeeded. No GitHub Release is published yet.
 >
 > **The verdict of the V&V gate is unchanged and RED** (openfoam: 7 pass, 4 fail, 9 missing). Stage 23
 > changed what a run proves about its inputs and container, never what a case is.
@@ -484,8 +487,8 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 
 ## 7. Open items for the next stage (and beyond)
 
-- **The MinIO key rotation has a script, not run yet:** `scripts/rotate_dvc_key.py` on the branch
-  `stage-23-rotate-dvc-key` (test run by default; `--execute` needs the operator's approval). It covers
+- **The MinIO key rotation has a script, not run yet:** `scripts/rotate_dvc_key.py` (test run
+  by default; `--execute` needs the operator's approval). It covers
   aero-minio, both key files and the GitHub secrets. **Both service accounts on LXC 212 inherit the
   MinIO root user's rights** (read 2026-12-24), so the exposed key reaches MLflow's artifacts too; the
   new key is limited to the bucket `aero-dvc`. The MLflow account should be narrowed the same way.

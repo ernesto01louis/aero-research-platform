@@ -19,7 +19,7 @@ for scope.
 ## Status
 
 <!-- STATUS:START -->
-**Latest tag:** v0.1.2 (not yet tagged)  ·  **Status:** complete  ·  **Completed:** 2026-12-24
+**Latest tag:** v0.1.2  ·  **Status:** complete  ·  **Completed:** 2026-12-24
 
 **Stage 23 — Foundation II: Provenance You Can Trust** — most recent stage.
 
