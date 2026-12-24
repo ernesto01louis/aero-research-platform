@@ -19,11 +19,11 @@ for scope.
 ## Status
 
 <!-- STATUS:START -->
-**Latest tag:** v0.1.2 (not yet tagged)  ·  **Status:** partial  ·  **Completed:** 2026-10-21
+**Latest tag:** v0.1.2 (not yet tagged)  ·  **Status:** complete  ·  **Completed:** 2026-12-24
 
 **Stage 23 — Foundation II: Provenance You Can Trust** — most recent stage.
 
-**Next:** resume Stage 23 — Foundation II: Provenance You Can Trust — partial, not finished.
+**Next:** Stage 24 — Foundation III: Run the Registry.
 
 See [`docs/handoffs/`](docs/handoffs/) for per-stage exit notes and
 [`CHANGELOG.md`](CHANGELOG.md) for the version-tagged change log.

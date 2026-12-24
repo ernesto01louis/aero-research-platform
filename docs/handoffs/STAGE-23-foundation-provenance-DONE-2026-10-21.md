@@ -1,24 +1,31 @@
 ---
 stage: 23
 stage_name: "Stage 23 — Foundation II: Provenance You Can Trust"
-status: partial
+status: complete
 date_started: 2026-10-21
-date_completed: 2026-10-21
-session_duration_hours: 3
+date_completed: 2026-12-24
+session_duration_hours: 12
 claude_code_version: "2.1.150 (Claude Code)"
-model: "claude-opus-5-5"
+model: "claude-opus-5-5, then claude-opus-5-6"
 git_sha_start: 0c96e45d41a8a9a13fa4c00af69d562ea9a13544
-git_sha_end: 0c96e45d41a8a9a13fa4c00af69d562ea9a13544
+git_sha_end: 8b7580f9d0c4232fe15d35eac0714801639a0d96
 stage_tag: v0.1.2
 next_stage: 24
 next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 ---
 
-# Stage 23 — Foundation II: Provenance You Can Trust — PARTIAL (opened 2026-10-21)
+# Stage 23 — Foundation II: Provenance You Can Trust — COMPLETE (v0.1.2)
 
-> **Stage 23 is `partial`.** This file is kept current from the first commit to the close.
-> `git_sha_end` is the `main` commit the stage opened on until the release PR's bump commit
-> replaces it.
+> **Stage 23 is `complete`.** Deliverables 1–5 are merged on `main` (#76 to #81, #84, #85), and the
+> release PR carries deliverable 6. `git_sha_end` is that PR's last code commit (`8b7580f`). The
+> commits after it are docs only, so the tagged squash commit has the same code tree, which
+> `check_release_tag.sh` checks.
+>
+> **The verdict of the V&V gate is unchanged and RED** (openfoam: 7 pass, 4 fail, 9 missing). Stage 23
+> changed what a run proves about its inputs and container, never what a case is.
+>
+> `session_duration_hours` counts the hours in which commits were made (2026-10-21 to 10-24 and
+> 2026-12-24); nobody timed the sessions.
 >
 > - **The prompt of record** is `docs/handoff-bundle/STAGE-23-foundation-provenance.md`.
 > - **The charter** is ADR-051 row 23: `dvc_input_hash` content-addresses the inputs a case
@@ -36,9 +43,9 @@ next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 | 1 | Bookkeeping (first commit) | ✅ | `.aero-stage` 23, Dependabot prefix `ci(stage-23)`, this handoff, README regenerated; moving-vv's H-09 guard fixed in the same PR (Stage-22 left-over 1). Proved by the 2026-10-25 schedule (run 40172103740): it measured again, `oscillating_cylinder_lockin` PASS, `plunging_airfoil_hg2007` rc 124 at the 14400 s ceiling |
 | 2 | O-07, a content-addressed `dvc_input_hash` | ✅ | ADR-052 accepted 2026-10-21 (D1/D2/D4); built in PR 7 (#81) with the CONSTITUTION Invariant 3 amendment; **merged 2026-10-23 05:38 UTC by the operator (squash `3b02461`), with the recorded approval but 39 h into the ≥72 h window** (§3; re-affirmed 2026-12-24) |
 | 3 | O-08, the SIF re-hashed at launch | ✅ | ADR-053 accepted 2026-10-21; **merged 2026-10-22 16:02 UTC (#80, squash `07937a4`)**. From there every tuple's container term is `sif-sha256-verified-at-launch/v1` |
-| 4 | The end-to-end proof | ⚠️ | ADR-050 accepted as amended 2026-10-21. **Both cluster solves done and read back (§4, E2E-1):** `turek_hron_cfd2` on clean `main` `3b02461` (2026-10-23, PASS), and the Blasius reference through the hosted driver on clean `main` `08b512c` (2026-10-24, `cf_mid` 0.0030119608), committed as `ci/hosted-repro/reference.json`. Still to do: the hosted run itself (PR 8b's workflow; needs the published SIF), then the citable dispatch on `main` |
+| 4 | The end-to-end proof | ✅ | ADR-050 accepted as amended 2026-10-21. **Both cluster solves done and read back (§4, E2E-1):** `turek_hron_cfd2` on clean `main` `3b02461` (2026-10-23, PASS), and the Blasius reference through the hosted driver on clean `main` `08b512c` (2026-10-24, `cf_mid` 0.0030119608), committed as `ci/hosted-repro/reference.json`. **The citable hosted run:** a dispatch on `main` `6f0d30f`, [run 51611603650](https://github.com/ernesto01louis/aero-research-platform/actions/runs/51611603650), `cf_mid` 0.0030119608, equal in all 8 significant digits the solver writes (§4) |
 | 5 | The lock refresh for the pip-audit advisories | ✅ | **#77 merged 2026-10-21 (`e9f1b42`)**: 116 advisories in 21 packages down to one (diskcache's PYSEC-2026-2447, no fix, waived with a review date); the self-hosted V&V jobs install from the lock. **Second refresh 2026-12-24 (#85)** for the advisories published since: only orjson 3.13.0 (PYSEC-2026-4403 to 4406) and pillow 13.0.0 (CVE-2026-137940) remain, and neither has a fixed release. No waiver was added |
-| 6 | The close: `v0.1.2` | ❌ | release PR, then the operator cuts the tag. The planned date, 2026-12-21, has passed, and the readiness check's certificate rule now refuses every release (§3) |
+| 6 | The close: `v0.1.2` | ✅ | the release PR carries the bump, the notes, the certificate rule (§3) and the Stage-24 prompt. The agent merges and tags on the operator's delegation (§3), after `release_readiness.py --gate release --online` prints READY TO TAG. The planned date was 2026-12-21 |
 
 (✅ = done, ⚠️ = partial, ❌ = not done / blocked)
 
@@ -56,8 +63,8 @@ next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 | — | two cluster solves, read back (no PR) | — | approve the two verification-scale solves |
 | 8a (#84) | ADR-050's executor and driver: `LocalContainerExecutor`, `scripts/hosted_repro.py`, the runner's `log_scalars` — **merged 2026-10-24 16:59 UTC by the operator, squash `08b512c`** (#82, the same tree, was closed for a 101-character header) | yes | — |
 | — | the cluster reference: `hosted_repro.py run --executor local-ssh` on clean `main` `08b512c` — **done 2026-10-24**, MLflow `b15cf3c1…`, `cf_mid` 0.0030119608 | — | — |
-| 8b, 9 and 10 (#85) | One PR since 2026-12-24 (§3): the hosted check (`ci/hosted-repro/reference.json`, `hosted-repro.yml`), the MinIO keys only in steps that `dvc pull` (replaces #83), the SECURITY.md erratum, ledger and Stage-24 draft, the second lock refresh, and Dependabot's action bumps (replaces #86) | yes | publish `openfoam-esi.sif` as `sif-openfoam-esi-c9d7f329` in `ernesto01louis/aero-containers` (done 2026-12-24 by the agent, on the operator's approval); rotate the MinIO keys (open item) |
-| 11 | release `v0.1.2` and the Stage-24 prompt | yes | cut the tag |
+| 8b, 9 and 10 (#85) | One PR since 2026-12-24 (§3): the hosted check (`ci/hosted-repro/reference.json`, `hosted-repro.yml`), the MinIO keys only in steps that `dvc pull` (replaces #83), the SECURITY.md erratum, ledger and Stage-24 draft, the second lock refresh, and Dependabot's action bumps (replaces #86) — **merged 2026-12-24 15:09 UTC by the agent on the operator's delegation, squash `6f0d30f`** (FULL run on `106b861`: 3 passed, 1 xfailed, 30:01) | yes | publish `openfoam-esi.sif` as `sif-openfoam-esi-c9d7f329` in `ernesto01louis/aero-containers` (done 2026-12-24 by the agent, on the operator's approval); rotate the MinIO keys (open item) |
+| 11 | release `v0.1.2` and the Stage-24 prompt | yes | delegated to the agent on 2026-12-24 (§3) |
 
 ### The two terms at open (the definitions being replaced)
 
@@ -357,6 +364,18 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   - **The launch guard:** one `AERO-SIF-VERIFIED` line in the solve's `output.log`, and no refusal.
   - Committed as `ci/hosted-repro/reference.json` (PR 8b) **before** the workflow that gates on it.
 
+- **The hosted runs (2026-12-24): the number reproduces on a machine that is not ours.** Both ran the
+  cluster's own `openfoam-esi.sif`, downloaded from `ernesto01louis/aero-containers` and checked.
+  - **The citable one** is the dispatch on clean `main` `6f0d30f59d33…`, [run 51611603650](https://github.com/ernesto01louis/aero-research-platform/actions/runs/51611603650):
+    `cf_mid` = 0.0030119608 (`0x1.8ac8a24402d15p-9`), 72 s, relative difference 0.000e+00 against the 1 %
+    band. The record's sha256 is `f2be9929f02490c4723feb4edddbc812f2014bfac36350d6e2646c5b862e4210`.
+  - **The first one** was #85's own run (51605811277, merge ref `f42c83f`): the same number in 89 s.
+  - In both, every band and read-back check passed: the four terms equal the reference's, both schemes
+    are v1, the throwaway mirror's row equals the tags, and a SIF with one changed byte was refused.
+  - **What the exact match means:** `cf_mid` is read from OpenFOAM's text output, which carries 8
+    significant digits (`writePrecision 8`). It shows agreement to those digits, not bitwise-equal fields. It is a
+    reproducibility check, not a validation.
+
 ## 5. CI/CD changes
 
 - **moving-vv** (PR 1): the dispatch input is read only by a new, secret-less step, "Validate the
@@ -456,11 +475,20 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   - Only `moving-vv` solves on aero-dev; its 2026-12-20 run failed after a minute with ssh 255. The
     earlier weekly runs measured (cylinder PASS, hg2007 at its ceiling), except 2026-11-01, when the
     runner lost its connection.
+- **A commit in a linked worktree could corrupt the repository (2026-12-24, fixed in #85).** Git exports
+  `GIT_DIR` to the hooks there, and the unit tests that build a throwaway repository then committed to
+  the real branch and set `core.bare = true` on the shared config. Nothing was pushed; both were
+  restored. `tests/conftest.py` now drops git's location variables, and a test pins it.
 - **The hermetic provenance suites (`tests/stage_04`, `tests/stage_20`) run in no CI job**;
   `tests/stage_04/test_provenance_logging.py:87` is stale (5 insert parameters, `db.py` sends 6).
 
 ## 7. Open items for the next stage (and beyond)
 
+- **The MinIO key rotation has a script, not run yet:** `scripts/rotate_dvc_key.py` on the branch
+  `stage-23-rotate-dvc-key` (test run by default; `--execute` needs the operator's approval). It covers
+  aero-minio, both key files and the GitHub secrets. **Both service accounts on LXC 212 inherit the
+  MinIO root user's rights** (read 2026-12-24), so the exposed key reaches MLflow's artifacts too; the
+  new key is limited to the bucket `aero-dvc`. The MLflow account should be narrowed the same way.
 - **Operator:** rotate the MinIO keys for aero-minio (LXC 212) and aero-nas, then update
   `.dvc/config.local` and the `AERO_DVC_*` repo secrets; verify with `ls` and one targeted
   `dvc status -c data/meshes/su2/onera_m6.su2.dvc`. After O-07 the four-tuple no longer touches the
@@ -471,25 +499,37 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 - **orjson and pillow** each carry an advisory with no fixed release (deliverable 5). Refresh them
   when one exists. The diskcache waiver is due for review by 2027-01-31, and a unit test fails after
   that date.
-- The Stage-24 prompt (`docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`) is drafted;
-  the release PR finalises it.
+- **Next stage's prompt:** `docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`. Its first act
+  is the compute plan, which the operator approves before any run.
+- **A GitHub Release for v0.1.2** would mint a Zenodo version DOI. Not decided; the operator's choice.
 
 ## 8. Pointers for the next session
 
-- **Read first:** this file, the Stage-23 prompt, ADR-051 row 23, ADR-050, ADR-047 D7, CONSTITUTION
+- **Read first:** this file, the Stage-24 prompt, ADR-051 row 24, ADR-052, ADR-053, and CONSTITUTION
   Invariant 3.
+- **Do not re-read:** the Stage-20 campaign records.
 - **Run first:** `PATH=.venv/bin:$PATH pytest -q tests/unit`; `bash scripts/check_handoff_exists.sh`;
   `scripts/regenerate_status.sh --check`; `gh run list --status in_progress`.
 
 ## 9. Artifacts produced
 
 - This handoff.
-- ADR-052, ADR-053 and the amended ADR-050 (PR 3).
+- ADR-052, ADR-053, the amended ADR-050 (A1–A12) and ADR-049's certificate amendment.
+- `aero/provenance/dvc_inputs.py`, `ProvenanceTupleV2` and migration 006; the launch guard in
+  `aero/adapters/_base.py`; `aero/orchestration/local_container.py`.
+- `scripts/hosted_repro.py`, `scripts/provenance_readback.py`, `ci/hosted-repro/reference.json` and
+  `hosted-repro.yml`.
+- The public container: `ernesto01louis/aero-containers`, release `sif-openfoam-esi-c9d7f329`.
+- The release: `docs/release/RELEASE-NOTES-v0.1.2.md`, CHANGELOG `[0.1.2]`, the version bump, and the
+  Stage-24 prompt.
+- The unit suite: 1782 passed, 3 skipped.
 
 ## 10. Confidence / risk
 
 - **High confidence:** the measured state in §1 (two independent read-only MLflow reads; the SIF
-  hashes on aero-build).
-- **Risks:** the ≥72 h amendment window and the operator's approvals sat on the path to the
-  2026-12-21 tag date, which passed; the hosted runner's Apptainer behaviour is unmeasured until its first
-  PR run; the self-hosted queue paces every PR (45–60 min per cycle).
+  hashes on aero-build); both cluster runs and the hosted run, each read back from git alone.
+- **Medium confidence:** the hosted check covers one small laminar case. It says nothing about
+  turbulent, unsteady or coupled cases on other hardware.
+- **Risks:** the ufw/nftables boot race can take any aero LXC off the network at a host restart (§6,
+  ledger); the exposed MinIO key is still valid; the self-hosted queue paces every PR (about 35 min
+  per FULL cycle on an idle host).

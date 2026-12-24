@@ -30,7 +30,11 @@ and the configuration. Two of them did not mean what they should. Since this rel
   reference for the hosted check: mid-plate skin friction 0.0030119608.
 - **On a machine that is not ours** (ADR-050): `hosted-repro.yml` runs the same flat plate with the
   same container on a clean GitHub-hosted runner, and requires agreement within 1 %.
-  <!-- HOSTED-RESULT: run URL, cf_mid, relative difference, record sha256. -->
+  **Result:** 0.0030119608, equal in all 8 significant digits the solver writes, on `main` at `6f0d30f`
+  ([run 51611603650](https://github.com/ernesto01louis/aero-research-platform/actions/runs/51611603650); record sha256 `f2be9929f02490c4723feb4edddbc812f2014bfac36350d6e2646c5b862e4210`).
+- **Anyone can repeat it.** The container is public:
+  [`ernesto01louis/aero-containers`](https://github.com/ernesto01louis/aero-containers), release
+  `sif-openfoam-esi-c9d7f329`.
 
 The hosted run checks that the number reproduces. It is not a new validation result.
 

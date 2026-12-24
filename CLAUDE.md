@@ -541,8 +541,9 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
   - **Refused, exit 4 (ledgered):** RunPod solver runs, `aero surrogate train`, and the historical
     stage drivers, which must be ported first.
   - **The hosted check** (ADR-050): `hosted-repro.yml` and `scripts/hosted_repro.py` run the
-    cluster's own SIF on a hosted runner. `cf_mid` is gated within 1 % of a committed cluster
-    reference.
+    cluster's own SIF on a hosted runner. The SIF is a release of `ernesto01louis/aero-containers`:
+    never publish one here, because Zenodo mints a DOI for every non-draft release. `cf_mid` is gated
+    within 1 % of a committed cluster reference.
   - **One host:** the PR and nightly V&V jobs all solve on the one aero-build, so never start two FULL
     runs at once (`moving-vv` solves on aero-dev). The independent read-back of a run is `scripts/provenance_readback.py`.
 
@@ -572,4 +573,4 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
 
 ---
 
-*Stage 01 (2026-05-17); updated through Stage 22 (2026-10-16, v0.1.1) by each stage's post-stage handoff write.*
+*Stage 01 (2026-05-17); updated through Stage 23 (2026-12-24, v0.1.2) by each stage's post-stage handoff write.*

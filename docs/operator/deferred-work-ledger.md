@@ -362,6 +362,11 @@ visible; it fixes none of the physics or solver problems.
 
 ## Stage 23 (provenance you can trust) — findings carried forward
 
+- [ ] **Both MinIO service accounts on aero-mlflow inherit the root user's rights** (read 2026-12-24).
+  The DVC key exposed on 2026-10-16 can therefore reach MLflow's artifacts as well.
+  `scripts/rotate_dvc_key.py` (branch `stage-23-rotate-dvc-key`, not run yet) replaces it with a key
+  limited to the bucket `aero-dvc`. The MLflow account needs the same treatment, limited to
+  `aero-mlflow`; its key lives in Vault, so that waits for Vault to be unsealed.
 - [ ] **19 historical stage drivers refuse to run** (ADR-052/053; PR 5 of Stage 23). They predate the
   typed tuple and would record runs whose terms they cannot state, so each calls
   `aero.provenance.four_fold.refuse_unported_driver` before it records anything (exit 4):
