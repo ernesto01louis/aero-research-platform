@@ -233,3 +233,67 @@ def test_a_crashing_check_fails_rather_than_passing(monkeypatch: pytest.MonkeyPa
     )
     [result] = rr.run("release", c)
     assert result.problems and "crashed" in result.problems[0]
+
+
+# ---- the certificate rule (ADR-049 R2 as amended at v0.1.2) ----
+
+
+def _crate_repo(root: Path, *, notes: str, limitation: bool = True) -> Path:
+    """A repository with one crate whose certificate expires 2027-01-20, and v9.9.9's notes."""
+    crate = root / "crates" / "stage17-x"
+    crate.mkdir(parents=True)
+    limits = [{"id": "certificate-expiry"}] if limitation else [{"id": "input-uq-skipped"}]
+    manifest = {
+        "crate_id": "stage17-x",
+        "validity": {"certificate_expiry": "2027-01-20T12:31:12.529036Z", "limitations": limits},
+        "runs": [],
+    }
+    (crate / "aero-crate.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (root / "pyproject.toml").write_text('[project]\nversion = "9.9.9"\n', encoding="utf-8")
+    (root / "docs" / "release").mkdir(parents=True)
+    (root / "docs" / "release" / "RELEASE-NOTES-v9.9.9.md").write_text(notes, encoding="utf-8")
+    return root
+
+
+def _on(repo: Path, day: dt.date) -> Any:
+    return rr.Ctx(repo=repo, tag=None, ci=False, online=False, api=None, today=day, gh_repo=GH)
+
+
+EARLY, NEAR, PAST = dt.date(2026, 12, 20), dt.date(2026, 12, 24), dt.date(2027, 2, 1)
+EXPIRES = "- **The Stage-17 surrogate certificate\n  expires 2027-01-20.**\n"
+EXPIRED = "- **The Stage-17 surrogate certificate expired on 2027-01-20.**\n"
+
+
+@pytest.mark.parametrize(
+    ("day", "notes", "passes"),
+    [
+        (EARLY, "nothing said\n", True),
+        (NEAR, "nothing said\n", False),
+        (NEAR, EXPIRES, True),
+        (NEAR, EXPIRED, False),
+        (NEAR, "## References\n\n" + EXPIRES, False),
+        (PAST, EXPIRES, False),
+        (PAST, EXPIRED, True),
+    ],
+)
+def test_a_release_near_or_past_a_certificates_expiry_must_state_it(
+    tmp_path: Path, day: dt.date, notes: str, passes: bool
+) -> None:
+    problems = rr.check_crates(_on(_crate_repo(tmp_path, notes=notes), day))
+    assert (problems == []) is passes, problems
+
+
+def test_the_crate_itself_must_carry_the_expiry_limitation(tmp_path: Path) -> None:
+    repo = _crate_repo(tmp_path, notes=EXPIRES, limitation=False)
+    [problem] = rr.check_crates(_on(repo, NEAR))
+    assert "no 'certificate-expiry' limitation" in problem
+
+
+def test_the_joss_gate_accepts_no_disclosed_expiry(tmp_path: Path) -> None:
+    repo = _crate_repo(tmp_path, notes=EXPIRES)
+    [problem] = rr.check_crates_joss(_on(repo, NEAR))
+    assert "need > 30" in problem
+    joss, release = dict(rr.JOSS_CHECKS), dict(rr.RELEASE_CHECKS)
+    assert rr.check_crates_joss in joss.values() and rr.check_crates not in joss.values()
+    assert rr.check_crates in release.values() and rr.check_crates_joss not in release.values()
+    assert len(rr.JOSS_CHECKS) == 11
