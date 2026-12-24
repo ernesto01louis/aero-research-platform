@@ -437,18 +437,23 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 - **A Dependabot PR gets none of the repository's Actions secrets**, so `provenance-completeness` (a
   required context) and `vv-smoke` fail on it within seconds (#86). Take the bump into an ordinary PR
   after checking each new pin against its upstream tag.
-- **`aero-dev` (CT 211) has dropped all inbound traffic since the host restart of 2026-12-20.** Its
-  `ufw.service` failed at boot (`iptables-restore: line 2 failed: No chain/target/match by that name`)
-  after setting the INPUT policy to DROP, so SSH times out. The other seven aero LXCs are fine.
-  Only `moving-vv` solves there: its 2026-12-20 run failed after a minute with ssh 255. The earlier
-  weekly runs measured (cylinder PASS, hg2007 at its ceiling), except 2026-11-01, when the runner
-  lost its connection. The fix is `systemctl restart ufw` inside CT 211 (operator item, §7).
+- **`aero-dev` (CT 211) dropped all inbound traffic from the host restart of 2026-12-20 until
+  2026-12-24.** At boot, `nftables.service` runs `flush ruleset`. On that boot it ran while
+  `ufw.service` was loading (also on 2026-12-17), so ufw stopped half-way: INPUT policy DROP, six
+  `ufw-reject-*`/`ufw-track-*` chains missing, no jump from INPUT into ufw's rules.
+  - **`systemctl restart ufw` and `ufw reload` do not repair that state.** ufw creates its primary
+    chains only when none exists, and a failed reload also sets `ENABLED=no`.
+  - **What does:** `/usr/lib/ufw/ufw-init flush-all && ufw --force enable` inside the container. Done
+    2026-12-24; the loaded rules equal aero-build's and SSH answers.
+  - **The cause is still there** on every aero LXC: nothing orders ufw after nftables (ledger).
+  - Only `moving-vv` solves on aero-dev; its 2026-12-20 run failed after a minute with ssh 255. The
+    earlier weekly runs measured (cylinder PASS, hg2007 at its ceiling), except 2026-11-01, when the
+    runner lost its connection.
 - **The hermetic provenance suites (`tests/stage_04`, `tests/stage_20`) run in no CI job**;
   `tests/stage_04/test_provenance_logging.py:87` is stale (5 insert parameters, `db.py` sends 6).
 
 ## 7. Open items for the next stage (and beyond)
 
-- **Operator:** restart the firewall service in CT 211 `aero-dev` (§6).
 - **Operator, outstanding since 2026-10-24 14:38 UTC** (checked 2026-12-24: no such comment on #81):
   re-affirm the CONSTITUTION Invariant 3 amendment on #81 (merged early, §3), e.g. "Re-affirmed after the full 72 h amendment window: no change."
 - **Operator:** rotate the MinIO keys for aero-minio (LXC 212) and aero-nas, then update
