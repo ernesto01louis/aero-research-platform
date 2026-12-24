@@ -110,7 +110,7 @@ ADR-046 S1 makes "hardening" a Stage-21 deliverable without bounding it. The sta
   - `stage-20-evidence-2026-09-20` exists on origin;
   - the B-sentinel counts are unchanged.
 
-> **Amendment (v0.1.2, Stage 23; ratified by the operator's merge of the release PR).** The
+> **Amendment (v0.1.2, Stage 23; approved by the operator on 2026-12-24).** The
 > certificate rule could not be met after 2026-12-21, whatever the release contained. Its date comes
 > from the committed Stage-17 crate (2027-01-20), committed crates are immutable (ADR-047), and a
 > renewed certificate would be a new crate beside the old one.

@@ -7,11 +7,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
+Stage 23, the second foundation stage of ADR-051 (provenance you can trust). It changes what a
+recorded run proves about its inputs and its container: no tolerance moved, no case became `pass`
+without a passing run, and nothing recorded was relabelled. Release notes:
+`docs/release/RELEASE-NOTES-v0.1.2.md`.
+
 ### Changed — provenance you can trust (Stage 23, ADR-052, ADR-053)
 
-- **CONSTITUTION Invariant 3 item 2 is amended** (ADR-052, after the 72 h window and the
-  operator's approval): `dvc_input_hash` is the content address of the `.dvc` pointers a case
-  declares (scheme `declared-dvc-pointers-md5/v1`), recomputable from git alone; the old value
+- **CONSTITUTION Invariant 3 item 2 is amended** (ADR-052; approved by the operator
+  39 h into the 72 h window and re-affirmed after it): `dvc_input_hash` is the content address of
+  the `.dvc` pointers a case declares (scheme `declared-dvc-pointers-md5/v1`), recomputable from git alone; the old value
   was the digest of the repository-wide `dvc status -c` (`repo-sync-state/v0`), shared by every
   case run at the same moment. The roster sentence of item 3 and the Enforcement paragraph name
   `ProvenanceTupleV2`, the scheme tags, the mirror columns and the launch guard. Recorded runs
@@ -31,6 +38,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
   one changed byte is refused. `scripts/hosted_repro.py` is the driver.
 - **`scripts/provenance_readback.py`** recomputes a run's provenance from git alone, without
   importing `aero`.
+
+### Changed — an expiring certificate must be stated, not hidden (Stage 23, ADR-049 R2)
+
+- **The release check accepts a surrogate certificate with 30 days or less left, or an expired one,
+  only if the crate and the release notes both state its expiry.** The date comes from an immutable
+  crate, so the old rule refused every release from 2026-12-21 on. The JOSS check still needs more
+  than 30 days, and the platform still refuses to use an expired certificate.
 
 ### Security (Stage 23)
 
@@ -1255,7 +1269,8 @@ Optimizer-mission refocus continued + the Stage-10 output-validity bar.
   CODEOWNERS 1-approval; `enforce_admins: false` for solo-admin self-merge
 - Post-stage handoff: `docs/handoffs/STAGE-01-scaffolding-and-conventions-DONE-2026-05-17.md`
 
-[Unreleased]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.0.20...v0.1.0
 [0.0.20]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.0.19...v0.0.20
