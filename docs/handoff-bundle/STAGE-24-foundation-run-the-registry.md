@@ -133,7 +133,8 @@ CI logs and the stage handoffs. MLflow does not hold wall times: a run is logged
   - Headers are ≤ 100 characters, checked before every push.
   - Self-hosted V&V workflows run only for PRs into `main`, so stacked PRs cost no cluster time.
   - **Merging, tagging and publishing a Release are operator acts** (SECURITY.md); the auto-mode
-    classifier refused the agent's `gh pr merge` and `git tag`.
+    classifier refused the agent's `gh pr merge` and `git tag` in October. On 2026-12-24 the operator
+    delegated #85, the v0.1.2 release PR and its tag by name; that delegation does not carry over.
 - **Hard don'ts** (unchanged):
   - never create the two ADR-045 records, and never fill a B-sentinel;
   - keep `stage-20-evidence-2026-09-20`, and never write a crate under `data/vv/`;

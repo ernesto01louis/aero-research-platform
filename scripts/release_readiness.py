@@ -288,7 +288,26 @@ def check_licence_scan(c: Ctx) -> list[str]:
     return [] if r.returncode == 0 else [f"licence scan: {ln}" for ln in r.stderr.splitlines()[:10]]
 
 
-def check_crates(c: Ctx) -> list[str]:
+def _expiry_undisclosed(c: Ctx, m: dict[str, Any], expiry: dt.datetime) -> list[str]:
+    """What is missing for a certificate at or past its margin to count as disclosed.
+
+    ADR-049 R2 as amended at v0.1.2: a committed crate is immutable, so its date can't be renewed.
+    The crate must carry the ``certificate-expiry`` limitation, and this version's release notes must
+    say in their body that the certificate expires, or has expired, on that date.
+    """
+    out = []
+    if "certificate-expiry" not in {x["id"] for x in m["validity"]["limitations"]}:
+        out.append(f"{m['crate_id']}: no 'certificate-expiry' limitation in the crate")
+    today = dt.datetime.combine(c.today, dt.time(), tzinfo=dt.UTC)
+    verb = "expires" if expiry > today else "expired on"
+    phrase = f"surrogate certificate {verb} {expiry.date().isoformat()}"
+    rel = f"docs/release/RELEASE-NOTES-v{_version(c.repo)}.md"
+    if phrase not in _flat(_body(_read(c.repo, rel) or "")):
+        out.append(f"{m['crate_id']}: {rel} must state {phrase!r} in its body")
+    return out
+
+
+def _crate_problems(c: Ctx, *, disclosed_expiry_passes: bool) -> list[str]:
     crates = sorted(p for p in (c.repo / "crates").glob("stage*/aero-crate.json"))
     if not crates:
         return ["no crates under crates/ (Hard Rule 16 / Invariant 13)"]
@@ -298,8 +317,11 @@ def check_crates(c: Ctx) -> list[str]:
         m = json.loads(path.read_text(encoding="utf-8"))
         expiry = m["validity"].get("certificate_expiry")
         if expiry is not None:
-            left = dt.datetime.fromisoformat(expiry.replace("Z", "+00:00")) - now
-            if left < CERT_MARGIN:
+            expires_at = dt.datetime.fromisoformat(expiry.replace("Z", "+00:00"))
+            left = expires_at - now
+            if left < CERT_MARGIN and disclosed_expiry_passes:
+                out += _expiry_undisclosed(c, m, expires_at)
+            elif left < CERT_MARGIN:
                 out.append(
                     f"{m['crate_id']}: the cited certificate expires {expiry} ({left.days} days left, need > 30)"
                 )
@@ -313,6 +335,16 @@ def check_crates(c: Ctx) -> list[str]:
                     except Exception as exc:  # report, do not crash
                         out.append(f"{m['crate_id']}: {sha} does not resolve on GitHub ({exc})")
     return out
+
+
+def check_crates(c: Ctx) -> list[str]:
+    """The release gate: a certificate inside the margin passes only if its expiry is disclosed."""
+    return _crate_problems(c, disclosed_expiry_passes=True)
+
+
+def check_crates_joss(c: Ctx) -> list[str]:
+    """The JOSS gate: every cited certificate has more than 30 days left (docs/release/joss.md)."""
+    return _crate_problems(c, disclosed_expiry_passes=False)
 
 
 def check_install_text(c: Ctx) -> list[str]:
@@ -530,7 +562,7 @@ RELEASE_CHECKS: list[tuple[str, Callable[[Ctx], list[str]]]] = [
     ("no operator sentinels in CITATION / .zenodo.json", check_sentinels),
     ("the ADR-046 limitation is in the BODY of the notes and the paper", check_limitation_in_body),
     ("dependency licence scan (Invariant 5)", check_licence_scan),
-    ("crates: certificates > 30 days; SHAs resolve", check_crates),
+    ("crates: certificates > 30 days, or expiry disclosed; SHAs resolve", check_crates),
     ("no bare `pip install aero`", check_install_text),
     ("Invariant 13 ratified; ADR-047/048/049 accepted", check_governance),
     ("tag state", check_tag_state),
@@ -538,7 +570,12 @@ RELEASE_CHECKS: list[tuple[str, Callable[[Ctx], list[str]]]] = [
     ("every required context green", check_required_contexts),
 ]
 JOSS_CHECKS: list[tuple[str, Callable[[Ctx], list[str]]]] = [
-    *RELEASE_CHECKS[3:9],
+    *(
+        ("crates: certificates > 30 days; SHAs resolve", check_crates_joss)
+        if fn is check_crates
+        else (name, fn)
+        for name, fn in RELEASE_CHECKS[3:9]
+    ),
     ("six months public", check_joss_date),
     ("paper structure", check_paper),
     ("operator metadata filled", check_operator_metadata),

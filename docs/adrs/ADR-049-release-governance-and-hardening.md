@@ -110,6 +110,21 @@ ADR-046 S1 makes "hardening" a Stage-21 deliverable without bounding it. The sta
   - `stage-20-evidence-2026-09-20` exists on origin;
   - the B-sentinel counts are unchanged.
 
+> **Amendment (v0.1.2, Stage 23; approved by the operator on 2026-12-24).** The
+> certificate rule could not be met after 2026-12-21, whatever the release contained. Its date comes
+> from the committed Stage-17 crate (2027-01-20), committed crates are immutable (ADR-047), and a
+> renewed certificate would be a new crate beside the old one.
+> - **For a release,** a cited certificate with 30 days or less left, or already expired, passes only
+>   if its expiry is disclosed twice: the crate carries the `certificate-expiry` limitation, and the
+>   body of that version's release notes states the date, as "surrogate certificate expires
+>   YYYY-MM-DD" before it and "surrogate certificate expired on YYYY-MM-DD" after it.
+> - **For JOSS,** the rule is unchanged: more than 30 days (`docs/release/joss.md`).
+> - **At run time,** nothing changes. `CertificateOfValidity.assert_current` still refuses an expired
+>   certificate (Invariant 9), so an expired surrogate can't be used, only described.
+>
+> Rejected: renewing the certificate for this release (compute, and the old crate would still fail);
+> removing the crate (it is a citable record); dropping the check (an expiry could pass unstated).
+
 `.github/required-checks.json` registers the required contexts. A hygiene test keeps every
 registered context byte-identical to exactly one job name.
 
