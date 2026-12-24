@@ -259,6 +259,7 @@ VV_WORKFLOWS = (
     "vv-required.yml",
     "moving-vv.yml",
     "vv-scale-resolving.yml",
+    "hosted-repro.yml",
 )
 # The jobs that run the cluster V&V suite through pytest (moving-vv uses a driver script).
 _PYTEST_VV_JOBS = (
@@ -479,3 +480,61 @@ def test_pip_audit_waives_exactly_one_advisory_until_its_review_date(
         "the diskcache waiver (PYSEC-2026-2447) is past its review date: re-check whether a "
         "fixed release exists, then renew the waiver with a new date or drop it"
     )
+
+
+# --- Stage 23: the hosted reproducibility check (ADR-050) --------------------------------------
+
+
+def test_the_hosted_check_holds_no_secret_and_uses_the_clusters_pins() -> None:
+    """Read-only, secret-free, on the pinned hosted image. Its Apptainer is the cluster's own
+    pinned release, and the reference it gates on exists before it can run (ADR-050 D2/D5)."""
+    path = WORKFLOWS / "hosted-repro.yml"
+    text = path.read_text(encoding="utf-8")
+    wf = _load(path)
+    assert wf["permissions"] == {"contents": "read"}
+    assert not _SECRET.search(text), "hosted-repro.yml may not reference any secret"
+    (job,) = wf["jobs"].values()
+    assert job["runs-on"] == "ubuntu-24.04"
+    ansible = yaml.safe_load(
+        (REPO / "ansible" / "roles" / "aero-apptainer" / "defaults" / "main.yml").read_text()
+    )
+    assert job["env"]["APPTAINER_DEB_SHA256"] == ansible["apptainer_deb_sha256"]
+    assert ansible["apptainer_version"] in job["env"]["APPTAINER_DEB_URL"]
+    # Never a release of this repository: Zenodo would mint a DOI for the container (ADR-050 A12).
+    assert job["env"]["SIF_REPO"] == "ernesto01louis/aero-containers"
+    assert "github.com/$SIF_REPO/releases/download/$SIF_RELEASE_TAG/" in text
+    triggers = _triggers(wf)
+    assert set(triggers) == {"schedule", "workflow_dispatch", "pull_request"}
+    assert triggers["pull_request"]["branches"] == ["main"]
+    reference = json.loads((REPO / "ci" / "hosted-repro" / "reference.json").read_text())
+    assert reference["format"] == "aero.hosted-repro.reference/v1" and reference["band"] == 0.01
+    assert "--executor local-container" in text and "band --record" in text
+    assert "negative --sif" in text, "the byte-flipped SIF step (ADR-053) is part of the check"
+
+
+# --- Stage 23: the MinIO keys only where DVC pulls (least privilege) --------------------------
+
+_DVC_KEY = re.compile(r"secrets\.AERO_DVC_|AWS_(ACCESS_KEY_ID|SECRET_ACCESS_KEY)")
+
+
+def test_the_dvc_keys_reach_only_a_step_that_pulls() -> None:
+    """Since O-07 (ADR-052) no provenance term reads the DVC remote, so the keys are exposed only
+    to a step whose own `run` is a `dvc pull`: today, vv-transonic's targeted ONERA M6 mesh pull.
+    A workflow- or job-level `env` would hand them to every step, so they may not appear there."""
+    holders = []
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        wf = _load(path)
+        assert not _DVC_KEY.search(yaml.safe_dump(wf.get("env") or {})), (
+            f"{path.name}: top-level env"
+        )
+        for job_name, job in (wf.get("jobs") or {}).items():
+            assert not _DVC_KEY.search(yaml.safe_dump(job.get("env") or {})), (
+                f"{path.name}:{job_name}: job-level env"
+            )
+            for step in job.get("steps") or []:
+                if _DVC_KEY.search(yaml.safe_dump(step.get("env") or {})):
+                    holders.append((path.name, step.get("name")))
+                    assert "dvc pull" in (step.get("run") or ""), (
+                        f"{path.name}:{step.get('name')}: holds the DVC keys but does not pull"
+                    )
+    assert holders == [("vv-transonic.yml", "Fetch the ONERA M6 mesh (DVC, fail-loud)")]

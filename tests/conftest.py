@@ -14,6 +14,18 @@ import subprocess
 
 import pytest
 
+# A commit hook in a linked worktree exports git's own location variables. Left in place, a test that
+# builds a throwaway repository would commit to the real one (it happened on 2026-12-24).
+for _name in (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_PREFIX",
+):
+    os.environ.pop(_name, None)
+
 _SSH = ("ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "root@aero-build")
 
 

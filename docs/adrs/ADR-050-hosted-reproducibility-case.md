@@ -104,7 +104,7 @@ production case is never coarsened in place.
   `fbc27204d0ec0440dfa0ae589089e4b2baf192315b4ac22dfae02b78b28981ea`,
   `ansible/roles/aero-apptainer/defaults/main.yml`), checked in the workflow.
 - **The container is the cluster's `openfoam-esi.sif`** (`c9d7f329…`, 455.6 MB), published by the
-  operator as a release asset under a non-`v` tag with a GPL-3 source note (the OpenFOAM source and
+  operator as a release asset under a non-`v` tag (in `ernesto01louis/aero-containers`, A12) with a GPL-3 source note (the OpenFOAM source and
   `containers/openfoam-esi.def`). The job downloads it, checks its sha256 against
   `containers/SHA256SUMS` at the run's `git_sha`, and launches it under ADR-053's guard.
 
@@ -230,6 +230,11 @@ crate"). Each replaced decision, and why:
   relabel elsewhere, are dropped: the hosted case declares none, and ADR-052's reading rule forbids
   relabelling. D5's PR triggers are widened from "the solver adapter" to the listed paths, and the
   SIF-tamper negative step and the citable-on-`main` rule are added.
+- **A12 (D2, where the container is published; 2026-12-24, before the first hosted measurement).** Was a
+  release asset of this repository, as a pre-release that was said to mint no DOI. Zenodo's GitHub
+  integration skips drafts only, so it would archive that pre-release and the concept DOI would then
+  point at a container. Now a release of the separate repository `ernesto01louis/aero-containers`, which
+  Zenodo does not watch. The file, its digest check and the launch guard are unchanged.
 
 ## Links
 
