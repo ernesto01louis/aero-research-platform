@@ -104,7 +104,7 @@ production case is never coarsened in place.
   `fbc27204d0ec0440dfa0ae589089e4b2baf192315b4ac22dfae02b78b28981ea`,
   `ansible/roles/aero-apptainer/defaults/main.yml`), checked in the workflow.
 - **The container is the cluster's `openfoam-esi.sif`** (`c9d7f329…`, 455.6 MB), published by the
-  operator as a release asset under a non-`v` tag with a GPL-3 source note (the OpenFOAM source and
+  operator as a release asset under a non-`v` tag (in `ernesto01louis/aero-containers`, A12) with a GPL-3 source note (the OpenFOAM source and
   `containers/openfoam-esi.def`). The job downloads it, checks its sha256 against
   `containers/SHA256SUMS` at the run's `git_sha`, and launches it under ADR-053's guard.
 
