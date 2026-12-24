@@ -56,7 +56,7 @@ next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 | — | two cluster solves, read back (no PR) | — | approve the two verification-scale solves |
 | 8a (#84) | ADR-050's executor and driver: `LocalContainerExecutor`, `scripts/hosted_repro.py`, the runner's `log_scalars` — **merged 2026-10-24 16:59 UTC by the operator, squash `08b512c`** (#82, the same tree, was closed for a 101-character header) | yes | — |
 | — | the cluster reference: `hosted_repro.py run --executor local-ssh` on clean `main` `08b512c` — **done 2026-10-24**, MLflow `b15cf3c1…`, `cf_mid` 0.0030119608 | — | — |
-| 8b, 9 and 10 (#85) | One PR since 2026-12-24 (§3): the hosted check (`ci/hosted-repro/reference.json`, `hosted-repro.yml`), the MinIO keys only in steps that `dvc pull` (replaces #83), the SECURITY.md erratum, ledger and Stage-24 draft, the second lock refresh, and Dependabot's action bumps (replaces #86) | yes | publish `openfoam-esi.sif` as `sif-openfoam-esi-c9d7f329` (pre-release); rotate the MinIO keys (open item) |
+| 8b, 9 and 10 (#85) | One PR since 2026-12-24 (§3): the hosted check (`ci/hosted-repro/reference.json`, `hosted-repro.yml`), the MinIO keys only in steps that `dvc pull` (replaces #83), the SECURITY.md erratum, ledger and Stage-24 draft, the second lock refresh, and Dependabot's action bumps (replaces #86) | yes | publish `openfoam-esi.sif` as `sif-openfoam-esi-c9d7f329` in `ernesto01louis/aero-containers`; rotate the MinIO keys (open item) |
 | 11 | release `v0.1.2` and the Stage-24 prompt | yes | cut the tag |
 
 ### The two terms at open (the definitions being replaced)
@@ -193,7 +193,8 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   first execution**, and that reference is a run of the same driver on a clean, reachable commit.
   So 8a lands the executor and driver on `main`, the cluster reference runs there, and 8b adds the
   reference and the workflow, whose PR run is its first execution. The SIF's release tag is
-  `sif-openfoam-esi-c9d7f329`, published as a pre-release, which mints no Zenodo version.
+  `sif-openfoam-esi-c9d7f329`, in the separate repository `ernesto01louis/aero-containers`. A
+  pre-release here was planned, but Zenodo's integration skips drafts only and would mint a DOI.
 - **The Invariant 3 amendment merged 33 h before its review window ended.** #81 merged on 2026-10-23
   at 05:38 UTC, 39 h after it opened (2026-10-21 14:38 UTC), with the operator's recorded approval
   and all 12 contexts green on the merged head. CONSTITUTION's Amendment process asks for ≥72 h. The
@@ -386,7 +387,7 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 - **`hosted-repro.yml`** (PR 8b, ADR-050 D5): ubuntu-24.04, `contents: read`, no secret; weekly,
   `workflow_dispatch`, and PRs into `main` that touch its paths. It installs the cluster's pinned
   Apptainer `.deb` and downloads `openfoam-esi.sif` from the `sif-openfoam-esi-c9d7f329`
-  pre-release, checking both. It builds a throwaway mirror (`alembic upgrade head` on the runner's
+  release of `ernesto01louis/aero-containers`, checking both. It builds a throwaway mirror (`alembic upgrade head` on the runner's
   PostgreSQL, peer-authenticated) and runs the negative step. Then it runs, reads back
   (`provenance_readback.py --record --mirror`) and gates the 1 % band, and uploads the record,
   citing its sha256. Only a scheduled or dispatched run on `main` is citable. A hygiene test pins

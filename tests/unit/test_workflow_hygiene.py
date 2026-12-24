@@ -500,6 +500,9 @@ def test_the_hosted_check_holds_no_secret_and_uses_the_clusters_pins() -> None:
     )
     assert job["env"]["APPTAINER_DEB_SHA256"] == ansible["apptainer_deb_sha256"]
     assert ansible["apptainer_version"] in job["env"]["APPTAINER_DEB_URL"]
+    # Never a release of this repository: Zenodo would mint a DOI for the container (ADR-050 A12).
+    assert job["env"]["SIF_REPO"] == "ernesto01louis/aero-containers"
+    assert "github.com/$SIF_REPO/releases/download/$SIF_RELEASE_TAG/" in text
     triggers = _triggers(wf)
     assert set(triggers) == {"schedule", "workflow_dispatch", "pull_request"}
     assert triggers["pull_request"]["branches"] == ["main"]

@@ -230,6 +230,11 @@ crate"). Each replaced decision, and why:
   relabel elsewhere, are dropped: the hosted case declares none, and ADR-052's reading rule forbids
   relabelling. D5's PR triggers are widened from "the solver adapter" to the listed paths, and the
   SIF-tamper negative step and the citable-on-`main` rule are added.
+- **A12 (D2, where the container is published; 2026-12-24, before the first hosted measurement).** Was a
+  release asset of this repository, as a pre-release that was said to mint no DOI. Zenodo's GitHub
+  integration skips drafts only, so it would archive that pre-release and the concept DOI would then
+  point at a container. Now a release of the separate repository `ernesto01louis/aero-containers`, which
+  Zenodo does not watch. The file, its digest check and the launch guard are unchanged.
 
 ## Links
 
