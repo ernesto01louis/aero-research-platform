@@ -56,3 +56,5 @@ and `scripts/release_readiness.py --gate joss` requires it. Concept DOI: `10.528
 | Release | Version DOI | Published |
 |---|---|---|
 | v0.1.0 | [`10.5281/zenodo.23396402`](https://doi.org/10.5281/zenodo.23396402) (record 23396402) | 2026-10-15 |
+| v0.1.1 | none: tagged, no GitHub Release (the operator's choice) | — |
+| v0.1.2 | [`10.5281/zenodo.25639632`](https://doi.org/10.5281/zenodo.25639632) (record 25639632) | 2026-12-25 |

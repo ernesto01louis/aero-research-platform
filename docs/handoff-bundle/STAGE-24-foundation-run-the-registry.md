@@ -27,7 +27,7 @@
 1. `CLAUDE.md` and `.aero-stage`. Set it to `24` in the first commit, with the Dependabot prefix
    `ci(stage-24)`; `tests/unit/test_workflow_hygiene.py` requires the two to agree.
 2. The Stage-23 handoff: §2 (decisions), §3 (deviations), §6 (gotchas) and §7 (open items: the
-   operator's outstanding actions, including the MinIO key rotation).
+   operator's outstanding actions, including the rest of the storage-key work).
 3. **ADR-051** (row 24, D2 and D3), **ADR-052** (the declared inputs and their goldens),
    **ADR-053** (the launch guard), **ADR-050** (the hosted check), **ADR-005** (the V&V harness,
    per-stack verdict) and CONSTITUTION Invariant 3 (amended at Stage 23).
