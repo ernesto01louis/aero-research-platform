@@ -22,7 +22,10 @@ next_stage_name: "Stage 24 — Foundation III: Run the Registry"
 > `check_release_tag.sh` checks. **`v0.1.2` is tagged (2026-12-24).** #87 merged at 16:12 UTC as
 > `e4df15d`; `release_readiness.py --gate release --online` printed `READY TO TAG v0.1.2 at e4df15d`
 > (12/12 PASS); the agent cut the annotated tag (object `81b7a94`) on the operator's delegation;
-> `tag-handoff-gate` run 51622477848 succeeded. No GitHub Release is published yet.
+> `tag-handoff-gate` run 51622477848 succeeded.
+> **The GitHub Release was published on 2026-12-25** with the operator's approval; Zenodo archived it as
+> **10.5281/zenodo.25639632**. Its files were built from a clean clone of the tag with the steps of
+> `release-readiness.yml`, because that workflow refuses once the tag exists: dispatch it before tagging.
 >
 > **The verdict of the V&V gate is unchanged and RED** (openfoam: 7 pass, 4 fail, 9 missing). Stage 23
 > changed what a run proves about its inputs and container, never what a case is.
@@ -163,7 +166,8 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 - **moving-vv** keeps both default cases: it re-measures the cylinder weekly and fails honestly when
   `plunging_airfoil_hg2007` hits the 14400 s ceiling (~5.5 h of runner time); Stage 24's compute plan
   owns hg2007.
-- **Operator items:** the MinIO keys printed on 2026-10-16 are **not rotated yet**;
+- **Operator items:** the MinIO keys printed on 2026-10-16 were not rotated at the time (done for aero-mlflow on
+  2026-12-25, §7);
   `.dvc/config.local` was mode 0644 and is now 0600 (permission only, never read); a GitHub Release
   for v0.1.1 is decided at the v0.1.2 close.
 
@@ -487,24 +491,23 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 
 ## 7. Open items for the next stage (and beyond)
 
-- **The MinIO key rotation has a script, not run yet:** `scripts/rotate_dvc_key.py` (test run
-  by default; `--execute` needs the operator's approval). It covers
-  aero-minio, both key files and the GitHub secrets. **Both service accounts on LXC 212 inherit the
-  MinIO root user's rights** (read 2026-12-24), so the exposed key reaches MLflow's artifacts too; the
-  new key is limited to the bucket `aero-dvc`. The MLflow account should be narrowed the same way.
-- **Operator:** rotate the MinIO keys for aero-minio (LXC 212) and aero-nas, then update
-  `.dvc/config.local` and the `AERO_DVC_*` repo secrets; verify with `ls` and one targeted
-  `dvc status -c data/meshes/su2/onera_m6.su2.dvc`. After O-07 the four-tuple no longer touches the
-  DVC remote. **A second copy of the keys,** `/mnt/aero-nfs/aero-dev-repo/.dvc/config.local`, is
-  world-readable (`-rw-r--r--`, root, 2026-06-02; found 2026-10-22 by `stat` alone). Update it in
-  the same rotation and `chmod 600` it. The Vault copy (`aero/minio/dvc-sa`) waits for Vault 217
-  to be unsealed.
+- **The exposed MinIO key on aero-mlflow (LXC 212) is rotated (2026-12-25,** with the operator's
+  approval, by `scripts/rotate_dvc_key.py --execute`). Read back from the server: the old account is
+  off, the new one is on and limited to the bucket `aero-dvc`, and MLflow's own account is on and
+  still serves artifacts. The two `AERO_DVC_*` repo secrets hold the new key.
+- **Operator, still open on the storage keys:**
+  - the Vault copy (`aero/minio/dvc-sa`) holds the old key until Vault 217 is unsealed;
+  - MLflow's account still inherits the MinIO root user's rights; limit it to `aero-mlflow` then too;
+  - **the `aero-nas` keys are not rotated** (the NAS has its own MinIO).
+    `/mnt/aero-nfs/aero-dev-repo/.dvc/config.local` never held the aero-mlflow key (this file said it
+    did, from its path alone). It is still world-readable: `chmod 600` it with the `aero-nas`
+    rotation;
+  - delete the disabled account once nothing has missed it.
 - **orjson and pillow** each carry an advisory with no fixed release (deliverable 5). Refresh them
   when one exists. The diskcache waiver is due for review by 2027-01-31, and a unit test fails after
   that date.
 - **Next stage's prompt:** `docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`. Its first act
   is the compute plan, which the operator approves before any run.
-- **A GitHub Release for v0.1.2** would mint a Zenodo version DOI. Not decided; the operator's choice.
 
 ## 8. Pointers for the next session
 
@@ -534,5 +537,5 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
 - **Medium confidence:** the hosted check covers one small laminar case. It says nothing about
   turbulent, unsteady or coupled cases on other hardware.
 - **Risks:** the ufw/nftables boot race can take any aero LXC off the network at a host restart (§6,
-  ledger); the exposed MinIO key is still valid; the self-hosted queue paces every PR (about 35 min
+  ledger); the `aero-nas` storage keys are not rotated (§7); the self-hosted queue paces every PR (about 35 min
   per FULL cycle on an idle host).

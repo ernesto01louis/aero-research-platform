@@ -50,10 +50,13 @@ keywords:
 license: GPL-3.0-or-later
 version: 0.1.2
 date-released: "2026-12-24"
-# Zenodo concept DOI — resolves to the latest Zenodo version (v0.1.0 since 2026-10-15).
+# Zenodo concept DOI — resolves to the latest Zenodo version (v0.1.2 since 2026-12-25).
 # Per-version DOIs are minted per GitHub Release; see docs/release/zenodo.md.
 doi: 10.5281/zenodo.20292712
 identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25639632
+    description: The version DOI of v0.1.2 (Zenodo record 25639632).
   - type: doi
     value: 10.5281/zenodo.23396402
     description: The version DOI of v0.1.0 (Zenodo record 23396402).
