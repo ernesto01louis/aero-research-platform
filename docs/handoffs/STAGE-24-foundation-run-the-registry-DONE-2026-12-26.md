@@ -137,4 +137,6 @@ as written:
 - **Sure:** the wall-time estimates of the single-solver cases, which come from full or nearly full
   recorded runs.
 - **Not sure:** `turek_hron_fsi3` has never run through `aero vv run`, and its slowdown beside other
-  solves is unknown. Its loading and scoring are rehearsed on the Stage-19 output before wave 3.
+  solves is unknown. Its loading and scoring were rehearsed on 2026-12-26 on the
+  Stage-19 output `turek_hron_fsi3-20260727-152140`, without logging: all five quantities load and are
+  within tolerance (errors 0.9 to 4.7 %).
