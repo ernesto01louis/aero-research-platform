@@ -176,6 +176,22 @@ read back with `scripts/provenance_readback.py --mirror` (all checks pass).
 - **For Stage 25:** start from a first-order or potential-flow field with lower relaxation, and log the
   mesh quality first.
 
+### `turek_hron_cfd3`: the registered case has no wall layers, the July pass had them
+
+- **Measured:** lift amplitude 2.842 against 2.189 (29.8 %, limit 15 %) is the only miss. Mean drag 3.77 %
+  and frequency 2.93 % are within their 5 %. MLflow `4aed2d9ace294523943b4655d9967617`, 47 min on aero-dev.
+- **Log evidence:** the oscillation is settled. The half-range is 2.839 in every one-second window from t = 6
+  to 12, so neither the scoring window nor a transient explains it.
+- **Cause, from comparing the case files:** the July run (`turek_hron_cfd3-r0-20260726-040629`, amplitude 2.197,
+  a pass) was rung R0 of the mesh ladder, with 2 surface layers. The registered case has
+  `n_surface_layers = 0`, and `aero vv run` walks no ladder (ADR-034, D2). `snappyHexMeshDict` differs in the
+  layer block only; every other dictionary is identical (40 404 against 40 800 cells).
+- **The compute plan expected a pass, wrongly:** its basis was the July run on the other mesh.
+- **What it means:** 396 near-wall cells move the amplitude by 30 %, so the July pass is not mesh-converged
+  evidence either. `turek_hron_cfd2` has no layers too and passes, because it is steady.
+- **For the fix (needs a decision, Stage 25 or later):** give the registered case the 2 layers of R0, and
+  run a mesh study before calling it a pass.
+
 ## 7. Open items for the next stage (and beyond)
 
 - **PR 2, then waves 1 to 3** of the compute plan, with a read-back after each wave.
