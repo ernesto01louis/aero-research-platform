@@ -102,6 +102,9 @@ as written:
   too. PR 2 fixes the cause and pins it with a test; the recorded runs keep their tags.
 - **`scripts/stage11_moving_vv.py` exits 0 when the verdict is `fail`**, so `moving-vv` would show a
   completed plunging-foil run as PASS. None has completed in that job so far. PR 2 fixes it.
+- **The required `pytest unit` job installs only the `dev` extra.** A unit test that goes through the
+  CLI can pass here, where every extra is installed, and fail there with "missing dependency". Check in
+  a second environment: `UV_PROJECT_ENVIRONMENT=<dir> uv sync --locked --extra dev`.
 - **`tests/stage_04/test_hydra_config.py::test_case_yaml_covers_every_casespec_field` fails on `main`**
   and in no CI job, because the `tests/stage_*` suites are not gated. `CaseSpec.section` (Stage 15)
   is missing from `conf/case/naca0012.yaml`, so an `aero run naca0012` `config_hash` does not name

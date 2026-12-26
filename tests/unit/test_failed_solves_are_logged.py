@@ -289,6 +289,11 @@ def _invoke(monkeypatch: pytest.MonkeyPatch, *args: str) -> tuple[Any, list[Any]
     monkeypatch.setattr("aero.vv.BenchmarkRunner", _Runner)
     monkeypatch.setattr("aero.provenance.db.resolve_dsn", lambda: "unused")
     monkeypatch.setattr(aero_cli, "compute_provenance", lambda **_: run_tuple())
+    # Hosted CI installs only the `dev` extra: without these the command stops at its (correct)
+    # "missing dependency" check and never builds an executor.
+    monkeypatch.setitem(aero_cli._REQUIRED_MODULES_BY_SOLVER, "openfoam", ())
+    monkeypatch.setattr(aero_cli, "_VV_MODULES", ())
+    monkeypatch.setattr(aero_cli, "_vv_settings", lambda _: ("unused", "unused", "x.sif"))
     return CliRunner().invoke(aero_cli.app, ["vv", "run", *args]), executors
 
 
