@@ -52,7 +52,7 @@ def test_the_newest_on_stack_run_wins_and_off_stack_runs_are_noted() -> None:
         _run("sw", "bump_2d-sweep", 3, None),
         {"run_id": "u", "start_time": 4, "tags": {}},
     ]
-    on_stack, any_solver, census = xc.newest_by_case(runs, CASE_STACK, PREFIXES)
+    on_stack, any_solver, census = xc.newest_by_case(runs, CASE_STACK, PREFIXES, lambda run: True)
     assert on_stack["flat_plate_te"]["run_id"] == "new"
     assert any_solver["flat_plate_te"]["run_id"] == "su2"
     assert census == {"bump_2d-sweep": 1, "<no validation_tag>": 1}
@@ -90,3 +90,31 @@ def test_compare_names_every_disagreement() -> None:
         )
         == []
     )
+
+
+def test_the_cross_check_applies_the_counting_rule_by_its_own_route(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    on_main = "a" * 40
+    monkeypatch.setattr(xc, "commit_on_main", lambda sha: sha == on_main)
+    runs = [_run("main", "flat_plate_te", 1), _run("pr", "flat_plate_te", 5)]
+    runs[0]["tags"]["git_sha"], runs[1]["tags"]["git_sha"] = on_main, "b" * 40
+
+    def newest(require_v1: bool):  # type: ignore[no-untyped-def]
+        on_stack, _, _ = xc.newest_by_case(
+            runs, CASE_STACK, PREFIXES, lambda r: xc.counts(r, require_v1=require_v1)
+        )
+        return on_stack.get("flat_plate_te", {}).get("run_id")
+
+    assert (newest(False), newest(True)) == ("main", None)
+    runs[0]["tags"].update(xc.V1)
+    assert newest(True) == "main"
+
+
+def test_the_cross_check_and_the_report_name_the_same_schemes() -> None:
+    from aero.vv.report import _V1_SCHEMES
+
+    assert xc.V1 == _V1_SCHEMES
+
+
+@pytest.mark.parametrize("sha", ["", "abc", "a" * 40 + "-dirty", "--all"])
+def test_a_sha_that_names_no_commit_is_never_on_main(sha: str) -> None:
+    assert xc.commit_on_main(sha) is False

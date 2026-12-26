@@ -1,4 +1,4 @@
-"""The V&V report's read of MLflow: one query per registered case, never a window (Stage 22).
+"""The V&V report's read of MLflow: asked per registered case, never a window (Stage 22).
 
 Until Stage 22, `aero vv report --latest` read the newest 500 runs of the V&V experiment and
 derived each case's status from whatever came back. `vv-smoke` logs four cases on every push, so
@@ -13,6 +13,11 @@ passes were invisible (ADR-051 §1). This module replaces the window:
 * the history listing pages the whole experiment explicitly with `page_token` and states its
   bound and everything it left out (`collect_history`). It never truncates silently.
 
+Since Stage 24 a run counts only if its commit is on `main` (operator decision D5): a pull request's
+test merge, a feature branch and a dirty tree are not evidence about the platform. The newest run
+that counts is the row, and the number of newer runs passed over is shown beside it. With
+`require_v1` a run must also carry both Stage-23 provenance schemes (D1).
+
 The client is a parameter (anything with mlflow's `search_runs` signature), so the logic is
 unit-tested with a fake and `import aero.vv.report` loads no mlflow.
 """
@@ -20,13 +25,16 @@ unit-tested with a fake and `import aero.vv.report` loads no mlflow.
 from __future__ import annotations
 
 import re
+import subprocess
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from pathlib import Path
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from aero.provenance.four_fold import DVC_DECLARED_POINTERS_V1, SIF_VERIFIED_AT_LAUNCH_V1
 from aero.vv.stacks import CASE_STACK, DEFERRED_CASES, STACKS, case_disposition, check_stack_map
 from aero.vv.status import (
     RUN_STATUSES,
@@ -41,6 +49,13 @@ from aero.vv.status import (
 
 #: Runs per page when the history listing pages the experiment (mlflow's default page size).
 PAGE_SIZE = 1000
+#: Runs per page when `--latest` looks for a case's newest run that counts.
+CASE_PAGE_SIZE = 100
+
+_V1_SCHEMES = {
+    "dvc_input_hash_scheme": DVC_DECLARED_POINTERS_V1,
+    "container_sif_sha256_scheme": SIF_VERIFIED_AT_LAUNCH_V1,
+}
 
 _STRICT = ConfigDict(extra="forbid", frozen=True, validate_default=True)
 _SAFE_CASE = re.compile(r"^[A-Za-z0-9_.-]+$")
@@ -67,6 +82,49 @@ class RunSearcher(Protocol):
     ) -> Any: ...
 
 
+class CountingRule(BaseModel):
+    """Which runs count as evidence for the gate (Stage 24, decisions D1 and D5)."""
+
+    model_config = _STRICT
+
+    main_commits: frozenset[str] = Field(..., min_length=1, description="Every commit on `main`.")
+    main_ref: str = Field(..., min_length=1, description="The ref they were read from, with sha.")
+    require_v1: bool = Field(default=False, description="Also require both Stage-23 schemes.")
+
+    def counts(self, run: Any) -> bool:
+        # A `-dirty` sha is never in the set: it names no commit.
+        if run.data.tags.get("git_sha", "") not in self.main_commits:
+            return False
+        return not self.require_v1 or run_provenance(run) == "v1"
+
+    def describe(self) -> str:
+        return f"its commit is on main ({self.main_ref})" + (
+            " and it carries both v1 provenance schemes" if self.require_v1 else ""
+        )
+
+
+def main_history(repo_root: Path) -> tuple[frozenset[str], str]:
+    """Every commit on `main`, and the ref they came from. Needs the full history, or raises."""
+
+    def git(*args: str) -> str:
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), *args], capture_output=True, text=True, check=False
+        )
+        if proc.returncode != 0:
+            raise ReportError(f"`git {' '.join(args)}` failed: {proc.stderr.strip()}")
+        return proc.stdout.strip()
+
+    if git("rev-parse", "--is-shallow-repository") != "false":
+        raise ReportError(
+            "this is a shallow clone, so it cannot say which runs were made on main; fetch the "
+            "full history (`git fetch --unshallow`, or `fetch-depth: 0` in CI)"
+        )
+    refs = git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/main")
+    ref = "origin/main" if refs else "main"
+    commits = frozenset(git("rev-list", ref).split())
+    return commits, f"{ref} at {git('rev-parse', ref)[:12]}"
+
+
 class ReportRow(BaseModel):
     """One row of the report: a registered case and its newest on-stack run, or why it has none."""
 
@@ -81,6 +139,15 @@ class ReportRow(BaseModel):
     solver_version: str = ""
     start_time: str = Field(default="", description="Run start, ISO-8601 UTC; '' for no run.")
     metric_errors: dict[str, float] = Field(default_factory=dict)
+    provenance: Literal["", "v1", "older"] = Field(
+        default="", description="`v1`: both Stage-23 schemes; `older`: the run predates them."
+    )
+    failure: str = Field(
+        default="", description="Why the solve ended without a result (the `vv_failure` tag)."
+    )
+    passed_over: int = Field(
+        default=0, ge=0, description="Newer on-stack runs that do not count (`CountingRule`)."
+    )
 
 
 class HistoryListing(BaseModel):
@@ -124,7 +191,13 @@ def run_status(run: Any) -> VVStatus:
     return "unknown"
 
 
-def row_from_run(case: str, run: Any) -> ReportRow:
+def run_provenance(run: Any) -> Literal["v1", "older"]:
+    """`v1` when the run carries both Stage-23 schemes (ADR-052, ADR-053), else `older`."""
+    tags = run.data.tags
+    return "v1" if all(tags.get(k) == v for k, v in _V1_SCHEMES.items()) else "older"
+
+
+def row_from_run(case: str, run: Any, *, passed_over: int = 0) -> ReportRow:
     """The row for `case` from one of its runs."""
     errors = {
         k[: -len("_error")]: float(v) for k, v in run.data.metrics.items() if k.endswith("_error")
@@ -139,30 +212,63 @@ def row_from_run(case: str, run: Any) -> ReportRow:
         solver_version=str(run.data.tags.get("solver_version", "")),
         start_time=_iso(run.info.start_time),
         metric_errors=errors,
+        provenance=run_provenance(run),
+        failure=str(run.data.tags.get("vv_failure", "")),
+        passed_over=passed_over,
     )
 
 
-def row_without_run(case: str) -> ReportRow:
-    """The row for a case with no on-stack run: `missing`, `frozen` or `deferred`."""
+def row_without_run(case: str, *, passed_over: int = 0) -> ReportRow:
+    """The row for a case with no on-stack run that counts: `missing`, `frozen` or `deferred`."""
     disposition = case_disposition(case)
     status: VVStatus = "missing" if disposition == "active" else disposition
-    return ReportRow(case=case, stack=CASE_STACK[case], disposition=disposition, status=status)
+    return ReportRow(
+        case=case,
+        stack=CASE_STACK[case],
+        disposition=disposition,
+        status=status,
+        passed_over=passed_over,
+    )
 
 
-def latest_run_for_case(client: RunSearcher, experiment_id: str, case: str) -> Any | None:
-    """The newest run of `case` on its own stack, or None. One query per stack prefix."""
-    best: Any | None = None
-    for prefix in STACKS[CASE_STACK[case]].solver_version_prefixes:
+def _runs_of_case(client: RunSearcher, experiment_id: str, case: str, prefix: str) -> Iterator[Any]:
+    """`case`'s runs on solvers whose version starts `prefix`, newest first, paged as needed."""
+    token: str | None = None
+    seen_tokens: set[str] = set()
+    while True:
         page = client.search_runs(
             experiment_ids=[experiment_id],
             filter_string=case_filter(case, prefix),
             order_by=["start_time DESC"],
-            max_results=1,
+            max_results=CASE_PAGE_SIZE,
+            page_token=token,
         )
-        for run in list(page)[:1]:
-            if best is None or int(run.info.start_time) > int(best.info.start_time):
-                best = run
-    return best
+        yield from page
+        token = getattr(page, "token", None) or None
+        if token is None:
+            return
+        if token in seen_tokens:
+            raise ReportError("MLflow returned a page token twice; refusing to loop")
+        seen_tokens.add(token)
+
+
+def latest_run_for_case(
+    client: RunSearcher, experiment_id: str, case: str, rule: CountingRule
+) -> tuple[Any | None, int]:
+    """The newest run of `case` on its own stack that counts, and how many newer ones do not."""
+    best: Any | None = None
+    passed_over: list[Any] = []
+    for prefix in STACKS[CASE_STACK[case]].solver_version_prefixes:
+        for run in _runs_of_case(client, experiment_id, case, prefix):
+            if rule.counts(run):
+                if best is None or int(run.info.start_time) > int(best.info.start_time):
+                    best = run
+                break
+            passed_over.append(run)
+    if best is None:
+        return None, len(passed_over)
+    newer = [r for r in passed_over if int(r.info.start_time) > int(best.info.start_time)]
+    return best, len(newer)
 
 
 def _order(row: ReportRow) -> tuple[int, str]:
@@ -170,15 +276,19 @@ def _order(row: ReportRow) -> tuple[int, str]:
 
 
 def collect_latest(
-    client: RunSearcher, experiment_id: str, cases: Iterable[str]
+    client: RunSearcher, experiment_id: str, cases: Iterable[str], rule: CountingRule
 ) -> list[ReportRow]:
-    """One row per registered case, from its newest on-stack run (`--latest`; no window)."""
+    """One row per registered case, from its newest on-stack run that counts (no window)."""
     names = sorted(set(cases))
     check_stack_map(names)
     rows = []
     for case in names:
-        run = latest_run_for_case(client, experiment_id, case)
-        rows.append(row_without_run(case) if run is None else row_from_run(case, run))
+        run, skipped = latest_run_for_case(client, experiment_id, case, rule)
+        rows.append(
+            row_without_run(case, passed_over=skipped)
+            if run is None
+            else row_from_run(case, run, passed_over=skipped)
+        )
     return sorted(rows, key=_order)
 
 
@@ -247,6 +357,8 @@ _MARK: dict[VVStatus, str] = {
 
 
 def _no_run_note(row: ReportRow) -> str:
+    if row.passed_over and row.status == "missing":
+        return f"no run that counts ({row.passed_over} that do not)"
     if row.status == "deferred":
         return f"no run; deferred ({DEFERRED_CASES[row.case]}), gates nothing"
     if row.status == "frozen":
@@ -258,8 +370,12 @@ def _row_line(row: ReportRow) -> str:
     head = f"    [{_MARK[row.status]}] {row.case:<34} {row.status:<9}"
     if not row.run_id:
         return f"{head}{_no_run_note(row)}"
+    notes = [n for n in (row.failure, f"provenance {row.provenance}") if n]
+    if row.passed_over:
+        notes.append(f"{row.passed_over} newer run(s) do not count")
     return (
         f"{head}{row.run_id}  {row.start_time[:10]}  {row.git_sha[:12]:<12}  {row.solver_version}"
+        f"  [{'; '.join(notes)}]"
     )
 
 
@@ -293,13 +409,13 @@ def _verdict_lines(v: StackVerdict) -> list[str]:
     return lines
 
 
-def render_latest(rows: Sequence[ReportRow]) -> str:
+def render_latest(rows: Sequence[ReportRow], rule: CountingRule) -> str:
     """The `--latest` text report: rows grouped by stack, then one verdict per stack."""
     verdicts = verdicts_of(rows)
     out = [
         "",
-        "  V&V report: the newest run of every registered case on its own solver stack",
-        "  (one MLflow query per case and stack prefix; no window)",
+        "  V&V report: for every registered case, the newest run on its own solver stack that counts",
+        f"  (no window). A run counts when {rule.describe()}.",
         "",
         f"  {len(rows)} registered case(s): {_counts(rows)}",
     ]

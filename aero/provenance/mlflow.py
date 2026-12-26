@@ -116,3 +116,10 @@ def log_artifact(path: Path | str) -> None:
         mlflow.log_artifacts(str(target))
     else:
         mlflow.log_artifact(str(target))
+
+
+def log_text(text: str, name: str) -> None:
+    """Log `text` as the artifact `name` of the active run."""
+    import mlflow
+
+    mlflow.log_text(text, name)

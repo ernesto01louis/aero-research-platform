@@ -15,6 +15,7 @@ so `import aero.vv` stays within the PLATFORM-NOT-HUB dependency set.
 from __future__ import annotations
 
 import csv
+import math
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
@@ -26,7 +27,8 @@ from aero.adapters._base import (
     assert_launches_guarded,
     raise_if_container_refused,
 )
-from aero.orchestration._base import Executor
+from aero.orchestration._base import ExecResult, Executor
+from aero.postprocess._base import NotConvergedError
 from aero.provenance.four_fold import (
     AnyProvenanceTuple,
     ProvenanceError,
@@ -56,6 +58,33 @@ Comparison = Literal["relative", "normalized", "absolute"]
 
 class BenchmarkError(RuntimeError):
     """A benchmark could not be evaluated (mesh failed, solve failed, no data)."""
+
+
+FailureReason = Literal["mesh-failed", "solver-crashed", "timed-out", "not-converged", "non-finite"]
+"""Why a solve of a case ended without a result (the `vv_failure` tag; Stage 24)."""
+
+
+class SolveFailedError(BenchmarkError):
+    """The case's own solve ended without a result: a verdict about the case, so it is logged.
+
+    Raised only when the solve really ran and failed. A solve lost to infrastructure (host
+    unreachable, job killed) or a defect in the analysis code stays a plain `BenchmarkError` or
+    its own exception, and nothing is logged for it.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        reason: FailureReason,
+        case_dir: Any,
+        output: Path | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.reason: FailureReason = reason
+        self.case_dir = case_dir
+        self.output = output
+        self.mlflow_run_id: str | None = None
 
 
 #: Lines of captured solver output a solver-failure `BenchmarkError` carries.
@@ -382,8 +411,66 @@ def _check_tuple_describes(
         )
 
 
+def _finite(value: float | Series) -> bool:
+    if isinstance(value, Series):
+        return all(math.isfinite(v) for v in (*value.x, *value.y))
+    return math.isfinite(value)
+
+
 def _paths(inputs: Any) -> str:
     return "none recorded" if inputs is None else str([i.path for i in inputs])
+
+
+class _WatchedExecutor:
+    """The runner's executor, remembering its last result.
+
+    Adapters reduce an `ExecResult` to a return code, which drops whether the job was lost, timed
+    out or really failed. The runner needs exactly that to decide whether a failure says something
+    about the case, and reading it here covers every adapter at once.
+    """
+
+    def __init__(self, inner: Executor) -> None:
+        self._inner = inner
+        self.last: ExecResult | None = None
+
+    def run(
+        self,
+        command: str,
+        *,
+        timeout_s: int | None = None,
+        long_running: bool = False,
+        session: str | None = None,
+    ) -> ExecResult:
+        self.last = self._inner.run(
+            command, timeout_s=timeout_s, long_running=long_running, session=session
+        )
+        return self.last
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._inner, name)
+
+
+def _failure(
+    message: str,
+    *,
+    reason: FailureReason,
+    last: ExecResult | None,
+    case_dir: Any,
+    output: Path | None = None,
+) -> BenchmarkError:
+    """The exception for a step that failed: a verdict about the case, or a lost run."""
+    fault = last.fault if last is not None else ""
+    if fault in {"unreachable", "vanished"}:
+        return BenchmarkError(
+            f"{message}\nThe run was lost to infrastructure ({fault}), so it says nothing about "
+            "the case and no result is logged."
+        )
+    return SolveFailedError(
+        message,
+        reason="timed-out" if fault == "timed-out" else reason,
+        case_dir=case_dir,
+        output=output,
+    )
 
 
 class BenchmarkRunner:
@@ -423,25 +510,53 @@ class BenchmarkRunner:
                 "pinned from it (ADR-053); compute it with compute_provenance"
             )
         spec = case.case_spec()
+        executor = _WatchedExecutor(self.executor)
         case_dir = self.solver.prepare(spec, provenance=provenance)
-        mesh = self.solver.mesh(case_dir, self.executor)
+        mesh = self.solver.mesh(case_dir, executor)
         if not getattr(mesh, "ok", False):
             # Report the reason the adapter recorded rather than re-inventing one.
             # "blockMesh failed" was hard-coded here and named the wrong component for
             # every non-blockMesh failure — including an unreachable host (Stage 20).
             detail = getattr(mesh, "failure", "") or "the adapter recorded no reason"
-            raise BenchmarkError(f"{case.name}: case did not mesh — {detail}")
-        result = self.solver.run(case_dir, self.executor)
+            raise _failure(
+                f"{case.name}: case did not mesh — {detail}",
+                reason="mesh-failed",
+                last=executor.last,
+                case_dir=case_dir,
+            )
+        result = self.solver.run(case_dir, executor)
+        output = getattr(result, "output_host_path", None)
         raise_if_container_refused(result)
         if getattr(result, "returncode", 1) != 0:
             # Carry the tail of the captured solver output: without it a crash reaches the CI
             # log as a bare return code and its cause is invisible (Stage 22, ADR-051).
-            raise BenchmarkError(
+            raise _failure(
                 f"{case.name}: solver failed (rc={result.returncode})"
-                + _log_tail(getattr(result, "solver_log", ""))
+                + _log_tail(getattr(result, "solver_log", "")),
+                reason="solver-crashed",
+                last=executor.last,
+                case_dir=case_dir,
+                output=output,
             )
         assert_launches_guarded(case_dir, provenance)
-        measured = case.evaluate(self.solver, result)
+        try:
+            measured = case.evaluate(self.solver, result)
+        except NotConvergedError as exc:
+            raise SolveFailedError(
+                f"{case.name}: the solve finished but did not converge — {exc}",
+                reason="not-converged",
+                case_dir=case_dir,
+                output=output,
+            ) from exc
+        judged = {case.sweep_metric, *(m.name for m in case.metrics())}
+        diverged = sorted(n for n in judged & measured.keys() if not _finite(measured[n]))
+        if diverged:
+            raise SolveFailedError(
+                f"{case.name}: the solve finished with non-finite {', '.join(diverged)}",
+                reason="non-finite",
+                case_dir=case_dir,
+                output=output,
+            )
         return measured, mesh, result
 
     def run(
@@ -455,10 +570,15 @@ class BenchmarkRunner:
     ) -> BenchmarkResult:
         """Run `case` end-to-end and compare it against its reference data.
 
-        prepare -> mesh -> solve -> evaluate -> compare. A mesh or solve
-        failure raises `BenchmarkError` (fail-loud). When `log_mlflow` is set,
+        prepare -> mesh -> solve -> evaluate -> compare. When `log_mlflow` is set,
         the four-fold tuple and per-metric errors are logged to MLflow with a
         `validation_tag` tag.
+
+        A failure always raises (fail-loud). Since Stage 24 a solve that crashed, timed out or
+        did not converge is also logged first, as `vv_status=fail` with its four terms, a
+        `vv_failure` reason and no measured value, and raises `SolveFailedError`. Before, such a
+        case left no record, and the gate showed it as `missing`. A solve lost to infrastructure
+        logs nothing: it is no verdict about the case.
 
         `log_scalars` names further scalars of `case.evaluate` to log as MLflow metrics in the
         same run (Stage 23: the hosted reproducibility check's `cf_mid`, ADR-050 D1, which a
@@ -466,7 +586,12 @@ class BenchmarkRunner:
         anything is logged.
         """
         _check_tuple_describes(case, provenance, repo_root)
-        measured, mesh, result = self._drive(case, provenance)
+        try:
+            measured, mesh, result = self._drive(case, provenance)
+        except SolveFailedError as exc:
+            if log_mlflow:
+                exc.mlflow_run_id = self._log_failure(case, provenance, exc)
+            raise
         scalars: dict[str, float] = {}
         for name in log_scalars:
             value = measured.get(name)
@@ -563,6 +688,33 @@ class BenchmarkRunner:
             pp = getattr(result, "output_host_path", None)
             if pp is not None and Path(pp).exists():
                 log_artifact(pp)
+            return str(run.info.run_id)
+
+    def _log_failure(
+        self, case: BenchmarkCase, provenance: AnyProvenanceTuple, failure: SolveFailedError
+    ) -> str:
+        """Log a solve that ended without a result: the four terms, the reason, and no number."""
+        from aero.provenance.mlflow import log_artifact, log_text, start_provenance_run
+
+        loggable = _loggable(provenance)
+        assert_launches_guarded(failure.case_dir, loggable)
+        with start_provenance_run(
+            tracking_uri=self.tracking_uri,
+            experiment=self.experiment,
+            provenance=loggable,
+            case_name=case.name,
+            db_dsn=self.db_dsn,
+            stage=self.stage,
+            extra_tags={
+                "validation_tag": case.name,
+                "solver_version": self.solver_version,
+                "vv_status": "fail",
+                "vv_failure": failure.reason,
+            },
+        ) as run:
+            log_text(str(failure), "failure.txt")
+            if failure.output is not None and Path(failure.output).exists():
+                log_artifact(failure.output)
             return str(run.info.run_id)
 
     def _log_scalar(

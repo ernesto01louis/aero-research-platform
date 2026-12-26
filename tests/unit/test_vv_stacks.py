@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from aero.vv import BenchmarkError
 from aero.vv.stacks import (
     CASE_STACK,
     DEFERRED_CASES,
@@ -25,9 +26,17 @@ def test_every_registered_case_has_exactly_one_stack() -> None:
 def test_the_frozen_and_deferred_sets_are_the_ones_adr_051_d2_names() -> None:
     frozen = {c for c, s in CASE_STACK.items() if STACKS[s].disposition == "frozen"}
     assert frozen == {"naca0012_transonic", "onera_m6", "taylor_green_p3_32", "periodic_hill_2d"}
-    assert set(DEFERRED_CASES) == {"hg2007_flexible_foil"}
+    # The rigid foil joined at Stage 24 (operator decision D7; ADR-046's 2026-12-26 amendment).
+    assert set(DEFERRED_CASES) == {"hg2007_flexible_foil", "hg2007_rigid_foil"}
     active = [c for c in CASE_STACK if case_disposition(c) == "active"]
-    assert len(active) == 20  # ADR-051's Stage-24 arithmetic: 9 no-run + 4 failing + 7 passing
+    assert len(active) == 19  # ADR-051's Stage-24 arithmetic (20) less the rigid foil
+    assert not [c for c in active if CASE_STACK[c] != "openfoam"]
+
+
+def test_the_deferred_rigid_foil_really_cannot_build_its_spec() -> None:
+    """The reason it is deferred. If Stage-20's empty values were ever filled, revisit D7."""
+    with pytest.raises(BenchmarkError, match="neither has been pre-registered"):
+        registered_cases()["hg2007_rigid_foil"].case_spec()
 
 
 def test_the_scale_resolving_cases_are_pyfr_cases() -> None:

@@ -206,6 +206,7 @@ def _build_executor(
     pod_type: str,
     container_image: str | None,
     projected_hours: float,
+    timeout_hours: float | None = None,
 ) -> Executor:
     """Construct the named executor — `local-ssh` or `runpod`.
 
@@ -214,7 +215,14 @@ def _build_executor(
     defaults to `/etc/aero/runpod-ledger.json` (CONSTITUTION Invariant 8).
     """
     if name == "local-ssh":
-        return LocalSSHExecutor(host=host, ssh_user="root", repo_root=repo_root)
+        if timeout_hours is None:
+            return LocalSSHExecutor(host=host, ssh_user="root", repo_root=repo_root)
+        return LocalSSHExecutor(
+            host=host,
+            ssh_user="root",
+            repo_root=repo_root,
+            long_timeout_s=round(timeout_hours * 3600),
+        )
     if name == "runpod":
         api_key = os.environ.get("RUNPOD_API_KEY")
         if not api_key:
@@ -658,6 +666,15 @@ def vv_run(
     mesh_sweep: bool = typer.Option(
         False, "--mesh-sweep", help="Run a 3-grid GCI study instead of a single solve."
     ),
+    timeout_hours: float | None = typer.Option(
+        None,
+        "--timeout-hours",
+        min=0.01,
+        help=(
+            "Wall-clock limit of each detached mesh or solve step (local-ssh only; default 0.5). "
+            "A coupled case brings its own limit in its spec and refuses this option."
+        ),
+    ),
 ) -> None:
     """Run one V&V case (TMR / transonic / scale-resolving) and report its status."""
     logger.remove()
@@ -685,7 +702,7 @@ def vv_run(
             )
             raise typer.Exit(code=3)
 
-    from aero.vv import BenchmarkError, BenchmarkRunner, MeshSweep
+    from aero.vv import BenchmarkError, BenchmarkRunner, MeshSweep, SolveFailedError
     from aero.vv.stacks import registered_cases
 
     all_cases = registered_cases()
@@ -713,6 +730,13 @@ def vv_run(
     from aero.adapters.precice.case import CoupledCaseError, assert_provenance_describes
 
     coupled = _coupled_spec_or_none(spec)
+    if coupled is not None and timeout_hours is not None:
+        typer.echo(
+            f"--timeout-hours does not apply to the coupled case '{case}': its spec sets the limit "
+            f"({coupled.wall_clock_ceiling_s / 3600:g} h), which is part of its config_hash",
+            err=True,
+        )
+        raise typer.Exit(code=2)
     if coupled is not None:
         container_sif = coupled.container_of_record
         extra_container_sifs: tuple[str, ...] = coupled.extra_container_sifs
@@ -758,6 +782,7 @@ def vv_run(
         pod_type=pod_type,
         container_image=container_image,
         projected_hours=projected_hours,
+        timeout_hours=timeout_hours,
     )
     # Stage and solver_version are provenance-bearing: both ride into MLflow tags. They
     # default to the adapter that introduced the solver, but one adapter can drive materially
@@ -820,6 +845,14 @@ def vv_run(
     except ProvenanceError as exc:
         typer.echo(f"provenance error: {exc}", err=True)
         raise typer.Exit(code=4) from exc
+    except SolveFailedError as exc:
+        typer.echo(f"benchmark error: {exc}", err=True)
+        typer.echo("")
+        typer.echo(f"  case        {case}")
+        typer.echo(f"  status      FAIL  ({exc.reason}; no value measured)")
+        if exc.mlflow_run_id is not None:
+            typer.echo(f"  MLflow run  {exc.mlflow_run_id}")
+        raise typer.Exit(code=1) from exc
     except BenchmarkError as exc:
         typer.echo(f"benchmark error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
@@ -863,21 +896,32 @@ def vv_report(
     limit: int = typer.Option(
         1000, "--limit", min=1, help="History listing only: list at most this many gated runs."
     ),
+    require_v1: bool = typer.Option(
+        False,
+        "--require-v1/--no-require-v1",
+        help=(
+            "With --latest, count only runs under both Stage-23 provenance schemes. The default "
+            "changes to on once Stage 24 has re-run the registry (operator decision D1)."
+        ),
+    ),
 ) -> None:
     """Report V&V status from MLflow — `--latest` is the production-gate check (ADR-005).
 
     `--latest` queries MLflow once per registered case and stack (no window), so a run of any age
-    is found (Stage 22). Without `--latest` it lists the run history, paging the whole experiment
-    and stating its bound. The verdict is per solver stack (ADR-051 D2): a production-tagged run
+    is found (Stage 22). A run counts only if its commit is on `main` (Stage 24). Without
+    `--latest` it lists the run history, paging the whole experiment and stating its bound. The verdict is per solver stack (ADR-051 D2): a production-tagged run
     is gated by its own stack's verdict; frozen and deferred cases never count as a pass.
     """
     import json as _json
 
     from aero.vv import DashboardEntry, render_dashboard
     from aero.vv.report import (
+        CountingRule,
+        ReportError,
         RunSearcher,
         collect_history,
         collect_latest,
+        main_history,
         render_history,
         render_latest,
     )
@@ -909,7 +953,13 @@ def vv_report(
         typer.echo(render_history(listing))
         return
 
-    rows = collect_latest(client, experiment_id, names)
+    try:
+        main_commits, main_ref = main_history(_repo_root())
+    except ReportError as exc:
+        typer.echo(f"cannot tell which runs count: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    rule = CountingRule(main_commits=main_commits, main_ref=main_ref, require_v1=require_v1)
+    rows = collect_latest(client, experiment_id, names, rule)
     if html_path:
         render_dashboard(
             [
@@ -932,7 +982,7 @@ def vv_report(
         return
     # The verdict is stated per solver stack rather than left to be eyeballed off the rows. A
     # registered case with no run has NOT been evaluated, so it can never count towards green.
-    typer.echo(render_latest(rows))
+    typer.echo(render_latest(rows, rule))
 
 
 @vv_app.command("surrogate")

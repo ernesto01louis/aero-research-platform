@@ -127,6 +127,7 @@ class LocalSSHExecutor(BaseModel):
                 stderr=f"ssh command timed out after {timeout_s}s",
                 duration_s=time.monotonic() - started,
                 host=self.host,
+                interrupted="timed-out",
             )
         return ExecResult(
             command=command,
@@ -190,7 +191,8 @@ class LocalSSHExecutor(BaseModel):
                     f"run_long.sh could not reach {self.ssh_target} and refused to submit "
                     f"'{session}' — the job never started. {submit.stderr.strip()}"
                     if unreachable
-                    else ""
+                    else f"run_long.sh did not submit '{session}' — the job never started. "
+                    f"{submit.stderr.strip()}"
                 ),
             )
         from loguru import logger  # lazy: keeps loguru off the core import path (H-12)
@@ -263,6 +265,7 @@ class LocalSSHExecutor(BaseModel):
                 stderr=f"long job '{session}' timed out after {timeout_s}s",
                 duration_s=duration,
                 host=self.host,
+                interrupted="timed-out",
             )
         if wait_rc == _VANISHED_RC:
             # The remote job died without writing a sentinel — killed, or its
@@ -281,18 +284,32 @@ class LocalSSHExecutor(BaseModel):
                 ),
                 duration_s=duration,
                 host=self.host,
+                interrupted="vanished",
+            )
+        rc = self._remote_rc(session)
+        if rc is None:
+            # The host stopped answering, so how the job ended is unknown. Reporting a bare
+            # non-zero code here would read as a solver failure (Stage 24).
+            return ExecResult(
+                command=command,
+                returncode=_VANISHED_RC,
+                stdout=logs.stdout,
+                stderr=f"long job '{session}': {self.ssh_target} returned no recorded exit code",
+                duration_s=duration,
+                host=self.host,
+                interrupted="vanished",
             )
         return ExecResult(
             command=command,
-            returncode=self._remote_rc(session),
+            returncode=rc,
             stdout=logs.stdout,
             stderr="",
             duration_s=duration,
             host=self.host,
         )
 
-    def _remote_rc(self, session: str) -> int:
-        """Read the true exit code run_long.sh recorded for a finished job."""
+    def _remote_rc(self, session: str) -> int | None:
+        """The exit code run_long.sh recorded for a finished job; None if it cannot be read."""
         proc = subprocess.run(
             ["ssh", *_SSH_OPTS, self.ssh_target, f"cat .aero-jobs/{shlex.quote(session)}/rc"],
             capture_output=True,
@@ -302,7 +319,7 @@ class LocalSSHExecutor(BaseModel):
         try:
             return int(proc.stdout.strip())
         except ValueError:
-            return proc.returncode or 1
+            return None
 
 
 def _as_text(value: str | bytes | None) -> str:

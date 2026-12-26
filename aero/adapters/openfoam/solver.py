@@ -71,7 +71,7 @@ from aero.adapters.openfoam.transient_airfoil import (
     write_transient_airfoil_case,
 )
 from aero.orchestration._base import Executor, describe_failure
-from aero.postprocess._base import Signal
+from aero.postprocess._base import NotConvergedError, Signal
 from aero.postprocess.cycle_detection import detect_cycle_convergence
 from aero.postprocess.efficiency import MotionKinematics, propulsive_metrics
 from aero.postprocess.flapping_forces import FlappingTrace, flapping_trace
@@ -507,7 +507,7 @@ class OpenFOAMSolver(Solver):
         # Ledgered in docs/operator/deferred-work-ledger.md.
         conv = detect_cycle_convergence(samples)
         if not conv.converged:
-            raise ValueError(
+            raise NotConvergedError(
                 f"moving case {result.case_dir.run_id} did not reach a periodic steady "
                 f"state (mean_drift={conv.mean_drift:.3g}, amplitude_drift="
                 f"{conv.amplitude_drift:.3g} over {conv.n_cycles} cycles) — not reportable "
@@ -666,7 +666,7 @@ class OpenFOAMSolver(Solver):
         # Ledgered in docs/operator/deferred-work-ledger.md.
         conv = detect_cycle_convergence(samples)
         if not conv.converged:
-            raise ValueError(
+            raise NotConvergedError(
                 f"flapping case {result.case_dir.run_id} did not reach a periodic steady state "
                 f"(mean_drift={conv.mean_drift:.3g}, amplitude_drift={conv.amplitude_drift:.3g} "
                 f"over {conv.n_cycles} cycles) — not reportable (Stage-11 NO-GO discipline; "

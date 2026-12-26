@@ -15,7 +15,9 @@ name: moving-vv
 # have silently dropped an experiment-anchored validation case, which Hard Rule
 # 15 (VALIDATE-AGAINST-EXPERIMENT) does not permit. This is that home.
 #
-# Budget. Each case is multi-hour; the driver's own poll ceiling is 4 h. They run
+# Budget (Stage 24). The weekly schedule runs only the lock-in cylinder (about 1.5 h, limit 4 h).
+# A plunging foil needs 7 to 10 h: it hit the 4 h limit in almost every weekly run and measured
+# nothing, so it runs by dispatch, one case at a time, with a 16 h limit. Cases run
 # SEQUENTIALLY and deliberately: the platform has exactly one self-hosted `vv`
 # runner, so while this job holds it, `vv-required` (the only REQUIRED check)
 # queues behind it. That is why the schedule is weekly and off-hours rather than
@@ -54,7 +56,7 @@ on:
   workflow_dispatch:
     inputs:
       case:
-        description: "Single UNSTEADY_CASES key to run (blank = all moving cases)"
+        description: "UNSTEADY_CASES key to run (blank = the weekly lock-in cylinder); one long case per dispatch"
         required: false
         default: ""
 
@@ -72,7 +74,7 @@ jobs:
   moving-vv:
     name: Moving-mesh V&V — multi-hour cases
     runs-on: [self-hosted, vv]
-    timeout-minutes: 600
+    timeout-minutes: ${{ github.event_name == 'schedule' && 360 || 1080 }}
     env:
       # Secrets are STEP-scoped (Stage 21, ADR-049 H-08): only the steps that talk to
       # the cluster receive them -- never the install step, which runs third-party
@@ -88,6 +90,8 @@ jobs:
       # reap kept listing aero-build — i.e. cleaning up a host no solve had run on.
       # Same drift that let vv-smoke lose its `and not moving` clause for 23 days.
       AERO_SOLVE_HOST: aero-dev
+      # The limit of one solve, in seconds: 4 h on schedule, 16 h by dispatch.
+      AERO_SOLVE_TIMEOUT_S: ${{ github.event_name == 'schedule' && '14400' || '57600' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,8 +101,8 @@ jobs:
         # this step reads it (Stage 21, ADR-049 H-09). Stage 23: it is validated as ONE string.
         # The Stage-21 check piped `printf '%s'` into `grep -Eq`, which refused the empty input
         # of every scheduled run (grep saw zero lines; nothing measured since 2026-10-18) and
-        # accepted a multi-line input whenever any one line matched. No words means the two
-        # default cases, never zero cases. tests/unit/test_workflow_hygiene.py runs this script.
+        # accepted a multi-line input whenever any one line matched. No words means the
+        # default case, never zero cases. tests/unit/test_workflow_hygiene.py runs this script.
         env:
           CASE_INPUT: ${{ github.event.inputs.case }}
         run: |
@@ -115,7 +119,7 @@ jobs:
           fi
           read -r -a words <<< "$CASE_INPUT"
           if [ "${#words[@]}" -eq 0 ]; then
-            words=(oscillating_cylinder_lockin plunging_airfoil_hg2007)
+            words=(oscillating_cylinder_lockin)
           fi
           echo "MOVING_VV_CASES=${words[*]}" >> "$GITHUB_ENV"
           echo "moving-vv will run: ${words[*]}"
@@ -150,13 +154,14 @@ jobs:
           {
             echo "## moving-vv: what this job measured"
             echo ""
-            echo "Each case runs through scripts/stage11_moving_vv.py; FAIL includes a solver"
-            echo "failure or a timeout (the run log has the reason)."
+            echo "Each case runs through scripts/stage11_moving_vv.py. FAIL is a missed tolerance,"
+            echo "a solver failure or a timeout (the run log has the reason)."
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
           for c in "${cases[@]}"; do
             echo "::group::moving-vv $c"
-            if .venv/bin/python scripts/stage11_moving_vv.py "$c" --host "$AERO_SOLVE_HOST"; then
+            if .venv/bin/python scripts/stage11_moving_vv.py "$c" --host "$AERO_SOLVE_HOST" \
+                --timeout "$AERO_SOLVE_TIMEOUT_S"; then
               echo "$c: PASS"
               echo "- \`$c\`: PASS" >> "$GITHUB_STEP_SUMMARY"
             else

@@ -34,14 +34,24 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 | 2 | The compute plan, approved before the first run | ✅ | approved 2026-12-26 (§2) |
 | 3 | Every active-stack case runs once through the registry path, and is read back | ❌ | not started: needs PR 2 (below) |
 | 4 | The triage, one row per case | ❌ | not started |
-| 5 | The gate change (D1, D5) | ❌ | PR 2 |
+| 5 | The gate change (D1, D5) | ⚠️ | D5 is on; D1 is built (`--require-v1`) and becomes the default after wave 3 |
 | 6 | The close: `v0.1.3` | ❌ | — |
 
 (✅ = done, ⚠️ = partial, ❌ = not done / blocked)
 
-**PR 2, before any run:** `aero vv run --timeout-hours`; a failed solve is logged as `fail` with its
-four terms and a reason, and no measured value; the gate counts only runs whose commit is on `main`;
-the weekly `moving-vv` keeps only the lock-in cylinder; `hg2007_rigid_foil` is deferred.
+**PR 2, before any run:**
+
+- `aero vv run --timeout-hours`.
+- A failed solve is logged as `fail` with its four terms, a reason and no measured value. A solve lost
+  to infrastructure, or a defect in the analysis code, logs nothing.
+- The gate counts only runs whose commit is on `main`, and shows the scheme beside each row.
+- The weekly `moving-vv` keeps only the lock-in cylinder.
+- `hg2007_rigid_foil` is deferred (ADR-046, amended 2026-12-26).
+
+**The gate right after PR 2** (openfoam): 5 pass, 2 fail, 12 missing, 2 deferred. Before, it was 7
+pass, 4 fail and 9 missing. No physics changed. Four cases have only runs from branches, so they read
+`missing` until the waves re-run them: `t3a_flat_plate_transition`, `turek_hron_cfd3` and the two `st03`
+foils. The rigid foil moved from `missing` to `deferred`.
 
 ## 2. Decisions made
 
@@ -78,15 +88,24 @@ as written:
 ## 5. CI/CD changes
 
 - The Dependabot prefix is `ci(stage-24)`.
+- `moving-vv`: the schedule runs `oscillating_cylinder_lockin` only (limit 4 h per solve). A dispatch
+  can name any moving case (limit 16 h per solve, 18 h per job).
+- `vv-smoke`, `vv-transonic` and `vv-scale-resolving` check out the full history, which the report
+  needs to tell which runs count.
+- The V&V jobs' own output files are git-ignored, and a V&V CI run on a dirty tree now fails.
 
 ## 6. Gotchas discovered
 
 - **Every CI run on `main` since 2026-10-16 is tagged `<sha>-dirty`.** Stage 22 made the V&V suite
   write `vv-deselected.jsonl` into the checkout at collection, before the first tuple is computed, and
   git does not ignore that file. Those runs name no clean commit, so D5 would ignore the nightly runs
-  too. PR 2 fixes the cause; the recorded runs keep their tags.
+  too. PR 2 fixes the cause and pins it with a test; the recorded runs keep their tags.
 - **`scripts/stage11_moving_vv.py` exits 0 when the verdict is `fail`**, so `moving-vv` would show a
   completed plunging-foil run as PASS. None has completed in that job so far. PR 2 fixes it.
+- **`tests/stage_04/test_hydra_config.py::test_case_yaml_covers_every_casespec_field` fails on `main`**
+  and in no CI job, because the `tests/stage_*` suites are not gated. `CaseSpec.section` (Stage 15)
+  is missing from `conf/case/naca0012.yaml`, so an `aero run naca0012` `config_hash` does not name
+  the section. V&V runs are not affected: they hash the whole spec. Not fixed in this stage so far.
 
 ## 7. Open items for the next stage (and beyond)
 

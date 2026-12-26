@@ -42,7 +42,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field, model_validator
 
-from aero.postprocess._base import _STRICT, Signal
+from aero.postprocess._base import _STRICT, NotConvergedError, Signal
 from aero.postprocess.cycle_detection import (
     CycleConvergenceReport,
     cumulative_drift,
@@ -54,6 +54,10 @@ from aero.postprocess.phase_averaging import CycleSamples, segment_cycles
 
 class LimitCycleError(RuntimeError):
     """The record does not contain an analysable limit cycle."""
+
+
+class LimitCycleNotSettledError(LimitCycleError, NotConvergedError):
+    """The record is analysable, and the analysis says it never settled."""
 
 
 class SignalStatistics(BaseModel):
@@ -241,7 +245,7 @@ def analyse_limit_cycle(
         samples, mean_drift_tol=mean_drift_tol, amplitude_drift_tol=amplitude_drift_tol
     )
     if not convergence.converged or convergence.n_converged_cycles < min_cycles:
-        raise LimitCycleError(
+        raise LimitCycleNotSettledError(
             f"no periodic steady state: {convergence.n_converged_cycles} settled cycle(s) of "
             f"{convergence.n_cycles} after discarding t < {discard_s:g} s "
             f"(need {min_cycles}; mean drift {convergence.mean_drift:.3f} vs "
@@ -266,7 +270,7 @@ def analyse_limit_cycle(
     # detector's — a settled-cycle count that overstates the evidence is a small lie in a
     # provenance-bearing field.
     if tail.n_cycles < min_cycles:
-        raise LimitCycleError(
+        raise LimitCycleNotSettledError(
             f"the settled tail re-segments into {tail.n_cycles} full cycle(s), fewer than "
             f"the required {min_cycles}, even though the detector counted "
             f"{convergence.n_converged_cycles}. The gated statistics would average fewer "
@@ -276,7 +280,7 @@ def analyse_limit_cycle(
         np.asarray(tail.per_cycle_mean), np.asarray(tail.per_cycle_amplitude)
     )
     if max(cumulative_mean_drift, cumulative_amplitude_drift) > cumulative_drift_tol:
-        raise LimitCycleError(
+        raise LimitCycleNotSettledError(
             f"the settled tail drifts monotonically: over its {tail.n_cycles} cycles the "
             f"per-cycle mean changes {cumulative_mean_drift:.1%} and the amplitude "
             f"{cumulative_amplitude_drift:.1%} from first to last (bound "
