@@ -500,8 +500,9 @@ All taken by the operator on 2026-10-21, before any ADR or provenance code (plan
   - MLflow's account still inherits the MinIO root user's rights; limit it to `aero-mlflow` then too;
   - **the `aero-nas` keys are not rotated** (the NAS has its own MinIO).
     `/mnt/aero-nfs/aero-dev-repo/.dvc/config.local` never held the aero-mlflow key (this file said it
-    did, from its path alone). It is still world-readable: `chmod 600` it with the `aero-nas`
-    rotation;
+    did, from its path alone). *Erratum, 2026-12-26 (Stage 24): that file holds no key at all, so
+    it needs no `chmod`. The `aero-nas` login was never rotated; instead the NAS storage app is
+    switched off (Stage-24 handoff §7);*
   - delete the disabled account once nothing has missed it.
 - **orjson and pillow** each carry an advisory with no fixed release (deliverable 5). Refresh them
   when one exists. The diskcache waiver is due for review by 2027-01-31, and a unit test fails after
