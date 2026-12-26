@@ -69,6 +69,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # `aero vv report --latest` counts only runs whose commit is on main (Stage 24).
+          fetch-depth: 0
       - name: Install aero with pyfr + nekrs + provenance + vv extras
         run: |
           # Locked install (Stage 23; extends ADR-049 H-15 to the self-hosted V&V jobs): exactly

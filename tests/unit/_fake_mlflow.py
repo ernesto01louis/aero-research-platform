@@ -102,3 +102,11 @@ class FakeClient:
         start = int(page_token or 0)
         end = start + max_results
         return FakePage(selected[start:end], str(end) if end < len(selected) else None)
+
+
+def every_commit(client: FakeClient, **kw: Any) -> Any:
+    """A `CountingRule` under which every run of `client` was made on main."""
+    from aero.vv.report import CountingRule
+
+    shas = {r.tags["git_sha"] for r in client.runs} or {"none"}
+    return CountingRule(main_commits=frozenset(shas), main_ref="origin/main at fake", **kw)

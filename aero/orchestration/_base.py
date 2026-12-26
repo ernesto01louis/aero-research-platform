@@ -11,9 +11,19 @@ abstraction; see ADR-003).
 
 from __future__ import annotations
 
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
+
+ExecFault = Literal["", "unreachable", "timed-out", "vanished"]
+"""How a command ended when its exit code says nothing about it; `""` when it ran to its own exit.
+
+* `unreachable`: it never ran (`ExecResult.transport_error`).
+* `vanished`: it ran, but the job was killed or its host went away; no exit code was recorded.
+* `timed-out`: the executor stopped waiting at its ceiling.
+
+The first two are infrastructure losses and never a statement about a case (Stage 24).
+"""
 
 
 class ExecResult(BaseModel):
@@ -41,6 +51,13 @@ class ExecResult(BaseModel):
             "difference between an infrastructure fault and a physics result."
         ),
     )
+    interrupted: Literal["", "timed-out", "vanished"] = Field(
+        default="",
+        description=(
+            "Set when the command started but did not reach its own exit: the executor's ceiling "
+            "ended the wait, or the detached job disappeared. `returncode` is then the executor's."
+        ),
+    )
 
     @property
     def ok(self) -> bool:
@@ -58,6 +75,11 @@ class ExecResult(BaseModel):
         statement about the case, so it carries its own flag.
         """
         return bool(self.transport_error)
+
+    @property
+    def fault(self) -> ExecFault:
+        """How the command ended, when that was not by its own exit (see `ExecFault`)."""
+        return "unreachable" if self.transport_error else self.interrupted
 
 
 def describe_failure(result: ExecResult, *, what: str) -> str:

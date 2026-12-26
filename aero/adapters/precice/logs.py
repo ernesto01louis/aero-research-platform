@@ -34,6 +34,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from aero.adapters.precice._txt_table import TxtTableError, read_txt_table
+from aero.postprocess._base import NotConvergedError
 
 _STRICT = ConfigDict(
     extra="forbid",
@@ -48,6 +49,10 @@ _ITERATIONS_COLUMNS = ("TimeWindow", "TotalIterations", "Iterations", "Convergen
 
 class CouplingConvergenceError(RuntimeError):
     """The coupling did not converge; the run is not reportable."""
+
+
+class CouplingNotConvergedError(CouplingConvergenceError, NotConvergedError):
+    """A readable iterations log that shows time windows which did not converge (gate K1)."""
 
 
 class TimeWindowIterations(BaseModel):
@@ -213,7 +218,7 @@ def assert_coupling_converged(report: CouplingIterationReport) -> None:
         for w in bad[:5]
     )
     more = "" if len(bad) <= 5 else f" (+{len(bad) - 5} more)"
-    raise CouplingConvergenceError(
+    raise CouplingNotConvergedError(
         f"{report.path}: {len(bad)} of {report.n_windows} time windows did not converge "
         f"under max-iterations={report.max_iterations_configured}: {shown}{more}. "
         "A non-converged coupled solve is NOT reportable — investigate the coupling "

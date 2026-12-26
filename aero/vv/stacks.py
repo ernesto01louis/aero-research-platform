@@ -10,7 +10,8 @@ production gate needs the stack explicitly, so this module is the single table o
   SU2 run of a TMR case is never attributed to the OpenFOAM stack;
 * the preCICE-coupled cases gate the OpenFOAM stack (their fluid solver is OpenFOAM-ESI v2412),
   which is what ADR-051's Stage-24 arithmetic (20 active-stack cases) already assumes;
-* `hg2007_flexible_foil` is deferred (ADR-046 S4): shown, never gating.
+* the two Stage-20 foils are deferred (ADR-046 S4, and its 2026-12-26 amendment for the rigid
+  one): shown, never gating. That leaves 19 active-stack cases.
 
 Pure stdlib + pydantic. The registries are imported lazily inside `registered_cases`.
 """
@@ -110,6 +111,9 @@ CASE_STACK: dict[str, StackName] = {
 #: Deferred cases and the decision of record. Shown in the report, never gating (ADR-051 D2).
 DEFERRED_CASES: dict[str, str] = {
     "hg2007_flexible_foil": "ADR-046 S4",
+    # Its time step and end time come from Stage-20 values that stay empty, so `case_spec()`
+    # refuses to build: it cannot run, and `missing` would read as "not run yet".
+    "hg2007_rigid_foil": "ADR-046 S4, amended 2026-12-26",
 }
 
 

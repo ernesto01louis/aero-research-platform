@@ -339,7 +339,8 @@ def test_active_stack_selections_exclude_the_frozen_stack_and_documented_no_gos(
 
 _VALIDATE = "Validate the dispatch input"
 _RUN_CASES = "Run the moving-mesh cases through the Stage-11 driver"
-_DEFAULT_CASES = "oscillating_cylinder_lockin plunging_airfoil_hg2007"
+# Stage 24: the weekly run keeps only the case that fits its limit; the foils run by dispatch.
+_DEFAULT_CASES = "oscillating_cylinder_lockin"
 
 
 def _moving_vv_step(workflows: dict[str, Any], name: str) -> dict[str, Any]:
@@ -440,6 +441,74 @@ def test_only_the_secretless_validation_step_reads_the_moving_vv_input(
     readers = [s.get("name") for s in steps if "github.event.inputs" in json.dumps(s)]
     assert readers == [_VALIDATE]
     assert "secrets." not in json.dumps(_moving_vv_step(workflows, _VALIDATE))
+
+
+# --- Stage 24: a CI run names a clean commit, and the report can tell which runs count ----------
+
+
+def test_files_the_vv_jobs_write_into_the_checkout_are_ignored(workflows: dict[str, Any]) -> None:
+    """`vv-deselected.jsonl` was not: every CI run from 2026-10-16 on was tagged `-dirty`."""
+    written = {"docs/vv-dashboard.html"}
+    for name, job in _PYTEST_VV_JOBS:
+        written.add(workflows[name]["jobs"][job]["env"]["AERO_VV_DESELECTED_JSON"])
+    for name in VV_WORKFLOWS:
+        for run in _runs(workflows[name]):
+            written.update(re.findall(r"--junitxml=(\S+)", run))
+            written.update(re.findall(r"(?<![>&0-9]) > ([\w./-]+)$", run, flags=re.MULTILINE))
+    assert {"vv-deselected.jsonl", "vv-junit.xml", "vv-status.json"} <= written
+    proc = subprocess.run(
+        ["git", "-C", str(REPO), "check-ignore", *sorted(written)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert set(proc.stdout.split()) == written
+
+
+def test_every_job_that_renders_the_gate_has_mains_history(workflows: dict[str, Any]) -> None:
+    """The report counts only runs whose commit is on main, and refuses a shallow clone."""
+    found = 0
+    for name, wf in workflows.items():
+        for job in wf.get("jobs", {}).values():
+            steps = job.get("steps", [])
+            commands = [
+                line
+                for s in steps
+                for line in str(s.get("run", "")).splitlines()
+                if "aero vv report --latest" in line and not line.strip().startswith(("#", "echo"))
+            ]
+            if not commands:
+                continue
+            found += 1
+            checkout = next(
+                s for s in steps if str(s.get("uses", "")).startswith("actions/checkout")
+            )
+            assert checkout["with"].get("fetch-depth") == 0, name
+    assert found == 3
+
+
+def test_moving_vv_reports_a_failed_verdict_as_a_failed_case(
+    workflows: dict[str, Any], tmp_path: Path
+) -> None:
+    script = _moving_vv_step(workflows, _RUN_CASES)["run"]
+    shim = tmp_path / ".venv" / "bin" / "python"
+    shim.parent.mkdir(parents=True)
+    shim.write_text('#!/bin/sh\necho "$@" >> calls\nexit 1\n')
+    shim.chmod(0o755)
+    env = {"MOVING_VV_CASES": "x", "AERO_SOLVE_HOST": "h", "AERO_SOLVE_TIMEOUT_S": "57600"}
+    rc, summary, _ = _run_step(script, env, tmp_path)
+    assert rc == 1 and "`x`: FAIL" in summary
+    assert (tmp_path / "calls").read_text().split() == [
+        "scripts/stage11_moving_vv.py",
+        "x",
+        "--host",
+        "h",
+        "--timeout",
+        "57600",
+    ]
+    driver = (REPO / "scripts" / "stage11_moving_vv.py").read_text()
+    assert 'return 0 if result.status == "pass" else 1' in driver
+    assert "raise SystemExit(main())" in driver
 
 
 # --- Stage 23: the V&V jobs install the lock; one dated pip-audit waiver ----------------------

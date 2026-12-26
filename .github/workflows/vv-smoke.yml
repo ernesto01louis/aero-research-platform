@@ -65,6 +65,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # `aero vv report --latest` counts only runs whose commit is on main (Stage 24).
+          fetch-depth: 0
       - name: Install aero with the openfoam + provenance + vv extras
         # Stage 22: the SU2 tests are `su2`-marked and deselected here (the frozen-optional SU2
         # stack, ADR-013 / ADR-051 D2; measured by the vv-transonic dispatch), so the su2 extra

@@ -7,7 +7,8 @@
 
 READ-ONLY. It pages the WHOLE MLflow experiment with `page_token` (no per-case query, no window),
 and for every registered case keeps the newest run whose `solver_version` tag starts with one of
-its stack's prefixes. It prints that table, the census of `validation_tag` values that are not
+its stack's prefixes and whose commit is on main (Stage 24; asked of git commit by commit, where
+the report reads main's whole history once). `--require-v1` also asks for both Stage-23 schemes. It prints that table, the census of `validation_tag` values that are not
 registered cases, and any off-stack run newer than a case's on-stack run. With `--against` it
 compares, case for case, the status and run id the report printed; exit 1 on any mismatch.
 
@@ -19,9 +20,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
+import subprocess
 import sys
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +34,31 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 RUN_STATUSES = {"pass", "fail", "regress"}
+V1 = {
+    "dvc_input_hash_scheme": "declared-dvc-pointers-md5/v1",
+    "container_sif_sha256_scheme": "sif-sha256-verified-at-launch/v1",
+}
+
+
+@cache
+def commit_on_main(sha: str) -> bool:
+    """Whether git says `sha` is an ancestor of `origin/main`; a dirty or unknown sha is not."""
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return False
+    proc = subprocess.run(
+        ["git", "-C", str(REPO), "merge-base", "--is-ancestor", sha, "origin/main"],
+        capture_output=True,
+        check=False,
+    )
+    return proc.returncode == 0
+
+
+def counts(run: Mapping[str, Any], *, require_v1: bool) -> bool:
+    """Whether `run` is evidence for the gate (Stage 24, decisions D1 and D5)."""
+    tags = run["tags"]
+    if require_v1 and any(tags.get(k) != v for k, v in V1.items()):
+        return False
+    return commit_on_main(tags.get("git_sha", ""))
 
 
 def simplify(run: Any) -> dict[str, Any]:
@@ -61,8 +90,9 @@ def newest_by_case(
     runs: Iterable[Mapping[str, Any]],
     case_stack: Mapping[str, str],
     stack_prefixes: Mapping[str, tuple[str, ...]],
+    counting: Callable[[Mapping[str, Any]], bool],
 ) -> tuple[dict[str, Mapping[str, Any]], dict[str, Mapping[str, Any]], Counter[str]]:
-    """(newest on-stack run per case, newest run of any solver per case, unregistered-tag census)."""
+    """(newest counting on-stack run per case, newest run of any solver, unregistered-tag census)."""
     on_stack: dict[str, Mapping[str, Any]] = {}
     any_solver: dict[str, Mapping[str, Any]] = {}
     census: Counter[str] = Counter()
@@ -79,7 +109,8 @@ def newest_by_case(
         solver = run["tags"].get("solver_version", "")
         if not solver.startswith(stack_prefixes[case_stack[tag]]):
             continue
-        if tag not in on_stack or run["start_time"] > on_stack[tag]["start_time"]:
+        newer = tag not in on_stack or run["start_time"] > on_stack[tag]["start_time"]
+        if newer and counting(run):
             on_stack[tag] = run
     return on_stack, any_solver, census
 
@@ -125,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--against", type=Path, help="`aero vv report --latest --json` output")
     ap.add_argument("--tracking-uri", default="", help="default: from conf/ (aero.cli)")
     ap.add_argument("--experiment", default="", help="default: from conf/ (aero.cli)")
+    ap.add_argument("--require-v1", action="store_true", help="count only v1-scheme runs (D1)")
     args = ap.parse_args(argv)
 
     from aero.vv.stacks import CASE_STACK, DEFERRED_CASES, STACKS, registered_cases
@@ -146,7 +178,9 @@ def main(argv: list[str] | None = None) -> int:
     runs = page_all(client, str(exp.experiment_id))
     prefixes = {name: s.solver_version_prefixes for name, s in STACKS.items()}
     frozen = {name for name, s in STACKS.items() if s.disposition == "frozen"}
-    on_stack, any_solver, census = newest_by_case(runs, CASE_STACK, prefixes)
+    on_stack, any_solver, census = newest_by_case(
+        runs, CASE_STACK, prefixes, lambda run: counts(run, require_v1=args.require_v1)
+    )
 
     print(f"independent read: {len(runs)} runs paged from {uri}, experiment {experiment!r}\n")
     expected: dict[str, tuple[str, str]] = {}
@@ -159,8 +193,9 @@ def main(argv: list[str] | None = None) -> int:
         newest = any_solver.get(case)
         if newest is not None and (run is None or newest["start_time"] > run["start_time"]):
             print(
-                f"      note: a newer OFF-stack run exists: {newest['run_id']} "
-                f"({newest['tags'].get('solver_version', '?')})"
+                f"      note: a newer run exists that is off-stack or does not count: "
+                f"{newest['run_id']} ({newest['tags'].get('solver_version', '?')}, "
+                f"{newest['tags'].get('git_sha', '?')[:12]})"
             )
     tally = Counter(s for s, _ in expected.values())
     print("\n  totals: " + ", ".join(f"{n} {s}" for s, n in sorted(tally.items())))

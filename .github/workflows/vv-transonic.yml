@@ -52,6 +52,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # `aero vv report --latest` counts only runs whose commit is on main (Stage 24).
+          fetch-depth: 0
       - name: Install aero with the su2 + openfoam + provenance + vv extras
         # OpenFOAM stays installed so a future cross-solver compare against
         # `rhoCentralFoam` can run from this workflow without a re-provision.

@@ -16,22 +16,24 @@ fake MLflow client (no cluster in CI):
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 from aero.vv import report as rep
 from aero.vv.report import (
+    CountingRule,
     ReportError,
     case_filter,
     collect_history,
-    collect_latest,
+    main_history,
     render_history,
     render_latest,
     verdicts_of,
 )
 from aero.vv.stacks import CASE_STACK
 
-from tests.unit._fake_mlflow import FakeClient, run
+from tests.unit._fake_mlflow import FakeClient, every_commit, run
 
 pytestmark = [pytest.mark.stage_22]
 
@@ -49,6 +51,11 @@ def _flood(n: int, t0: int) -> list:
     return [run(f"smoke{i}", SMOKE[i % 4], t0 + i) for i in range(n)]
 
 
+def collect_latest(client: FakeClient, experiment_id: str, cases: list[str]) -> list:
+    """The report under a rule that every fake run satisfies (the counting tests are below)."""
+    return rep.collect_latest(client, experiment_id, cases, every_commit(client))
+
+
 def _row(rows: list, case: str):  # type: ignore[no-untyped-def]
     (only,) = [r for r in rows if r.case == case]
     return only
@@ -63,8 +70,8 @@ def test_a_run_older_than_any_window_is_found() -> None:
     cfd2 = _row(rows, "turek_hron_cfd2")
     assert (cfd2.status, cfd2.run_id) == ("pass", "old-cfd2")
     assert cfd2.metric_errors == {"cd": pytest.approx(0.012)}
-    # Every --latest query is a per-case filter returning ONE run: there is no window to fill.
-    assert client.calls and all(c["filter_string"] and c["max_results"] == 1 for c in client.calls)
+    # Every --latest query is a per-case filter, so no other case's runs can fill a window.
+    assert client.calls and all(c["filter_string"] for c in client.calls)
 
 
 def test_a_case_with_zero_runs_is_missing_frozen_or_deferred_by_disposition() -> None:
@@ -74,6 +81,7 @@ def test_a_case_with_zero_runs_is_missing_frozen_or_deferred_by_disposition() ->
     assert _row(rows, "onera_m6").status == "frozen"
     assert _row(rows, "taylor_green_p3_32").status == "frozen"
     assert _row(rows, "hg2007_flexible_foil").status == "deferred"
+    assert _row(rows, "hg2007_rigid_foil").status == "deferred"
     assert all(r.run_id == "" for r in rows if r.status in {"missing", "frozen", "deferred"})
 
 
@@ -147,8 +155,8 @@ def test_a_run_of_a_frozen_stack_shows_its_real_status() -> None:
 
 
 def test_the_latest_text_states_a_verdict_per_stack() -> None:
-    rows = collect_latest(FakeClient(_flood(12, t0=1)), "1", CASES)
-    text = render_latest(rows)
+    client = FakeClient(_flood(12, t0=1))
+    text = render_latest(collect_latest(client, "1", CASES), every_commit(client))
 
     assert "VERDICT openfoam: RED" in text
     assert "VERDICT su2: FROZEN" in text
@@ -209,6 +217,105 @@ def test_a_case_missing_from_the_stack_table_fails_loudly() -> None:
         collect_latest(FakeClient([]), "1", [*CASES, "brand_new_case"])
 
 
+# --- Stage 24: which runs count (decisions D1 and D5) ------------------------------------------
+
+V1_TAGS = {
+    "dvc_input_hash_scheme": "declared-dvc-pointers-md5/v1",
+    "container_sif_sha256_scheme": "sif-sha256-verified-at-launch/v1",
+}
+ON_MAIN = "a" * 40
+
+
+def _at(run_id: str, t: int, sha: str, status: str = "pass", **tags: str):  # type: ignore[no-untyped-def]
+    r = run(run_id, "turek_hron_cfd2", t=t, status=status)
+    r.tags.update({"git_sha": sha, **tags})
+    return r
+
+
+def _cfd2(runs: list, *, require_v1: bool = False):  # type: ignore[no-untyped-def]
+    rule = CountingRule(
+        main_commits=frozenset({ON_MAIN}), main_ref="origin/main at a", require_v1=require_v1
+    )
+    return _row(rep.collect_latest(FakeClient(runs), "1", CASES, rule), "turek_hron_cfd2")
+
+
+def test_a_run_from_a_pull_request_or_a_dirty_tree_does_not_count() -> None:
+    row = _cfd2(
+        [
+            _at("on-main", 1, ON_MAIN, "fail"),
+            _at("pr-merge", 2, "b" * 40),
+            _at("dirty", 3, f"{ON_MAIN}-dirty"),
+        ]
+    )
+    assert (row.run_id, row.status, row.passed_over) == ("on-main", "fail", 2)
+
+
+def test_a_case_whose_runs_all_do_not_count_is_missing_and_says_so() -> None:
+    rule = CountingRule(main_commits=frozenset({ON_MAIN}), main_ref="origin/main at a")
+    rows = rep.collect_latest(FakeClient([_at("pr", 2, "b" * 40)]), "1", CASES, rule)
+    row = _row(rows, "turek_hron_cfd2")
+    assert (row.status, row.run_id, row.passed_over) == ("missing", "", 1)
+    assert verdicts_of(rows)["openfoam"].verdict == "RED"
+    assert "no run that counts (1 that do not)" in render_latest(rows, rule)
+
+
+def test_the_newest_counting_run_is_found_behind_many_that_do_not(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(rep, "CASE_PAGE_SIZE", 7)
+    row = _cfd2([_at("old", 1, ON_MAIN), *(_at(f"pr{i}", 10 + i, "b" * 40) for i in range(40))])
+    assert (row.run_id, row.passed_over) == ("old", 40)
+
+
+def test_the_v1_rule_passes_over_older_semantics_and_the_row_names_them() -> None:
+    runs = [_at("v1", 1, ON_MAIN, **V1_TAGS), _at("older", 2, ON_MAIN)]
+    assert (_cfd2(runs).run_id, _cfd2(runs).provenance) == ("older", "older")
+    strict = _cfd2(runs, require_v1=True)
+    assert (strict.run_id, strict.provenance, strict.passed_over) == ("v1", "v1", 1)
+
+
+def test_one_v1_scheme_is_not_enough() -> None:
+    half = _at("half", 1, ON_MAIN, dvc_input_hash_scheme=V1_TAGS["dvc_input_hash_scheme"])
+    assert _cfd2([half]).provenance == "older"
+    assert _cfd2([half], require_v1=True).status == "missing"
+
+
+def test_a_failed_solve_shows_its_reason() -> None:
+    rule = CountingRule(main_commits=frozenset({ON_MAIN}), main_ref="origin/main at a")
+    failed = _at("f", 1, ON_MAIN, "fail", vv_failure="not-converged")
+    rows = rep.collect_latest(FakeClient([failed]), "1", CASES, rule)
+    assert _row(rows, "turek_hron_cfd2").failure == "not-converged"
+    assert "[not-converged; provenance older]" in render_latest(rows, rule)
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def test_main_history_reads_main_only_and_refuses_a_shallow_clone(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    for n in ("one", "two"):
+        _git(repo, "commit", "-q", "--allow-empty", "-m", n)
+    _git(repo, "switch", "-q", "-c", "feature")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "three")
+
+    commits, ref = main_history(repo)
+    assert len(commits) == 2 and _git(repo, "rev-parse", "feature") not in commits
+    assert ref.startswith("main at ")
+
+    shallow = tmp_path / "shallow"
+    _git(tmp_path, "clone", "-q", "--depth", "1", f"file://{repo}", str(shallow))
+    with pytest.raises(ReportError, match="shallow clone"):
+        main_history(shallow)
+
+
 # --- the CLI, in-process, with the fake client -----------------------------------------------
 
 
@@ -224,6 +331,10 @@ def cli(monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
         ]
     )
     monkeypatch.setattr(aero_cli, "_vv_report_client", lambda: (client, "aero-provenance"))
+    rule = every_commit(client)
+    monkeypatch.setattr(
+        "aero.vv.report.main_history", lambda root: (rule.main_commits, rule.main_ref)
+    )
     runner = CliRunner()
     return lambda *args: runner.invoke(aero_cli.app, ["vv", "report", *args])
 

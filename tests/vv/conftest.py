@@ -201,7 +201,9 @@ def _runner(repo_root: Path, *, solver_name: str):  # type: ignore[no-untyped-de
             container_sif=sif_name,
             resolved_config=case.case_spec().model_dump(mode="json"),  # type: ignore[attr-defined]
             dvc_inputs=case.dvc_inputs,  # type: ignore[attr-defined]
-            allow_dirty=True,
+            # In CI a dirty tree is a defect of the job, and its runs could never count for the
+            # gate (Stage 24): fail there instead of tagging them `-dirty`.
+            allow_dirty=os.environ.get(_REQUIRE_CLUSTER) != "1",
         )
 
     return runner, _provenance

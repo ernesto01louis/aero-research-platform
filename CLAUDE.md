@@ -352,8 +352,8 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
   solver stack GREEN — a red stack means no `production` runs on it.** Since
   Stage 22 the verdict is **per solver stack** (ADR-051 D2 (b), the decision of
   record): an OpenFOAM-stack run needs every OpenFOAM-stack case `pass`; the
-  frozen-optional SU2 and PyFR stacks (ADR-013) and the deferred
-  `hg2007_flexible_foil` (ADR-046 S4) are shown as `frozen` / `deferred`, never
+  frozen-optional SU2 and PyFR stacks (ADR-013) and the two deferred
+  Stage-20 foils (ADR-046 S4) are shown as `frozen` / `deferred`, never
   count as a pass, and gate only their own stack (deferred gates nothing). The
   report queries MLflow once per registered case (no window; it read only the
   newest 500 runs until Stage 22), and `DashboardEntry.status` is a typed
@@ -547,6 +547,21 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
   - **One host:** the PR and nightly V&V jobs all solve on the one aero-build, so never start two FULL
     runs at once (`moving-vv` solves on aero-dev). The independent read-back of a run is `scripts/provenance_readback.py`.
 
+- **Run the registry** (Stage 24; compute plan `docs/operator/stage-24-compute-plan.md`).
+  - **A failed solve is a record.** A solve that crashes, times out, does not converge or ends
+    non-finite is logged as `vv_status=fail` with a `vv_failure` reason and no measured value
+    (`SolveFailedError`). A solve lost to infrastructure (`ExecResult.fault` `unreachable` or
+    `vanished`) logs nothing. A loader that judges a record as unsettled raises `NotConvergedError`;
+    any other exception is a defect in the code and is never recorded as a failed case.
+  - **Which runs count.** `aero vv report --latest` counts a run only if its commit is on `main`, so
+    pull-request, branch and `-dirty` runs never do. It needs the full history (`fetch-depth: 0` in
+    CI). `--require-v1` also asks for both Stage-23 schemes, and becomes the default when the stage
+    closes (D1).
+  - **Long cases:** `aero vv run --case X --host aero-dev --timeout-hours N`. A coupled case brings
+    its own limit. While such a run is going, never switch branches in the checkout it was started
+    from: Python imports the scoring code only when the solve ends.
+  - **Deferred:** `hg2007_flexible_foil` and `hg2007_rigid_foil` (ADR-046, amended 2026-12-26).
+
 ## Pointers (do not re-derive — read these)
 
 - `CONSTITUTION.md` — invariants in spec-kit form
@@ -573,4 +588,4 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
 
 ---
 
-*Stage 01 (2026-05-17); updated through Stage 23 (2026-12-24, v0.1.2) by each stage's post-stage handoff write.*
+*Stage 01 (2026-05-17); updated through Stage 24 (in progress, 2026-12-26) by each stage's post-stage handoff write.*

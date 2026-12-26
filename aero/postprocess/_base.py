@@ -28,6 +28,14 @@ _STRICT = ConfigDict(
 )
 
 
+class NotConvergedError(ValueError):
+    """A finished solve whose record never settled, so it yields no reportable number.
+
+    Typed (Stage 24) so the V&V runner can tell this verdict about the solve from a defect in the
+    analysis code, which must never be recorded as a failed case.
+    """
+
+
 class Signal(BaseModel):
     """A scalar time series ``y(t)`` — the unit the toolkit consumes.
 

@@ -9,8 +9,8 @@ polled; prints a single machine-parseable RESULT line at the end.
 
     python scripts/stage11_moving_vv.py oscillating_cylinder_lockin --host aero-dev
 
-Uses `--allow-dirty` provenance (the in-flight Stage-11 branch); reconcile to a clean SHA in
-the Stage-11 rigor follow-ups (the Stage-10 pattern).
+Exits 0 only when the case's verdict is `pass` (Stage 24; it used to exit 0 on `fail`, which
+`moving-vv` would have reported as PASS). A logged run needs a clean tree.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def main() -> None:
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("case", help="UNSTEADY_CASES key, e.g. oscillating_cylinder_lockin")
     ap.add_argument(
@@ -36,7 +36,7 @@ def main() -> None:
     from aero.orchestration import LocalSSHExecutor
     from aero.provenance import compute_provenance
     from aero.provenance.db import resolve_dsn
-    from aero.vv import BenchmarkRunner
+    from aero.vv import BenchmarkRunner, SolveFailedError
     from aero.vv.unsteady import UNSTEADY_CASES
 
     if args.case not in UNSTEADY_CASES:
@@ -63,18 +63,26 @@ def main() -> None:
         container_sif="openfoam-esi.sif",
         resolved_config=spec.model_dump(mode="json"),
         dvc_inputs=case.dvc_inputs,
-        allow_dirty=True,
+        allow_dirty=args.no_mlflow,
     )
-    result = runner.run(
-        case, provenance=provenance, repo_root=_REPO_ROOT, log_mlflow=not args.no_mlflow
-    )
+    try:
+        result = runner.run(
+            case, provenance=provenance, repo_root=_REPO_ROOT, log_mlflow=not args.no_mlflow
+        )
+    except SolveFailedError as exc:
+        print(exc)
+        print(
+            f"RESULT case={args.case} status=fail reason={exc.reason} mlflow_run={exc.mlflow_run_id}"
+        )
+        return 1
     m = result.metrics[0]
     print(
         f"RESULT case={args.case} status={result.status} metric={m.name} "
         f"measured={m.measured} reference={m.reference} error={m.error:.4f} "
         f"tol={m.tolerance} mlflow_run={result.mlflow_run_id}"
     )
+    return 0 if result.status == "pass" else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

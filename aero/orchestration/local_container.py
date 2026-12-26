@@ -104,6 +104,7 @@ class LocalContainerExecutor(BaseModel):
                 stderr=f"local command timed out after {timeout}s",
                 duration_s=time.monotonic() - started,
                 host=self.host,
+                interrupted="timed-out",
             )
         return ExecResult(
             command=command,

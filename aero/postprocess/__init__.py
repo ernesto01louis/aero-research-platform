@@ -14,7 +14,7 @@ consumes.
 
 from __future__ import annotations
 
-from aero.postprocess._base import Signal
+from aero.postprocess._base import NotConvergedError, Signal
 from aero.postprocess.cycle_detection import CycleConvergenceReport, detect_cycle_convergence
 from aero.postprocess.efficiency import MotionKinematics, PropulsiveMetrics, propulsive_metrics
 from aero.postprocess.forces import ForceDecomposition, decompose_drag
@@ -22,6 +22,7 @@ from aero.postprocess.frequency import FrequencyEstimate, dominant_frequency, st
 from aero.postprocess.limit_cycle import (
     LimitCycleAnalysis,
     LimitCycleError,
+    LimitCycleNotSettledError,
     SignalStatistics,
     analyse_limit_cycle,
 )
@@ -39,7 +40,9 @@ __all__ = [
     "FrequencyEstimate",
     "LimitCycleAnalysis",
     "LimitCycleError",
+    "LimitCycleNotSettledError",
     "MotionKinematics",
+    "NotConvergedError",
     "PhaseAverage",
     "PropulsiveMetrics",
     "Signal",

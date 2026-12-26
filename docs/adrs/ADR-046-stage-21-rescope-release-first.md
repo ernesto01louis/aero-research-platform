@@ -25,6 +25,18 @@
 > post-v0.1.0 stages 22–26 build the foundation first, and the rigid-flapping optimization follows
 > them. The decision, S1–S6 and option (i) are unchanged.
 
+> **Amendment (2026-12-26, Stage 24; accepted by the operator as decision D7 of the Stage-24 compute
+> plan).** `hg2007_rigid_foil` is deferred together with its flexible twin, under S4 and S5.
+> 1. **Why:** the rigid foil is the matched baseline of the flexible optimization that S4 deferred.
+>    Its time step and end time come from the ADR-039 B2 sentinels, which Stage 20 left empty for
+>    good, so `case_spec()` refuses to build and the case cannot run. As an active case it could only
+>    ever read `missing`, which says "not run yet" and is wrong.
+> 2. **What changes:** `aero/vv/stacks.py` lists it as deferred. `aero vv report --latest` shows it
+>    as `deferred`, never as a pass, and it gates nothing. ADR-051's count of active-stack cases falls
+>    from 20 to 19.
+> 3. **What does not:** no sentinel is filled, no tolerance moves, and the case stays registered.
+>    It becomes active again with the flexible foil, when S5's conditions hold.
+
 ## Context and problem statement
 
 Stage 21 is currently defined (`README-handoff.md:46`) as **"Flexible-Flapping Optimization +
