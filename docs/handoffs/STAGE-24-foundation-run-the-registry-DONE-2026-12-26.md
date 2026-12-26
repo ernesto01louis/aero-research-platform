@@ -105,10 +105,76 @@ as written:
 - **The required `pytest unit` job installs only the `dev` extra.** A unit test that goes through the
   CLI can pass here, where every extra is installed, and fail there with "missing dependency". Check in
   a second environment: `UV_PROJECT_ENVIRONMENT=<dir> uv sync --locked --extra dev`.
+- **Before merging, check that no scheduled run is in progress on `main`.** GitHub started the 05:00 UTC
+  smoke run of 2026-12-26 at 11:30, and merging #92 cancelled it half way (`cancel-in-progress`). Its
+  cylinder solve then ran on without an owner on aero-build, although `AERO_RUN_LONG_REAP=1` was set:
+  a cancelled job still leaves its solver behind. It logged nothing. The cause is not investigated.
 - **`tests/stage_04/test_hydra_config.py::test_case_yaml_covers_every_casespec_field` fails on `main`**
   and in no CI job, because the `tests/stage_*` suites are not gated. `CaseSpec.section` (Stage 15)
   is missing from `conf/case/naca0012.yaml`, so an `aero run naca0012` `config_hash` does not name
   the section. V&V runs are not affected: they hash the whole spec. Not fixed in this stage so far.
+
+## 6a. The triage (D4)
+
+Every run below was made on `main` at `ffc860f` through `aero vv run`, carries both v1 schemes, and was
+read back with `scripts/provenance_readback.py --mirror` (all checks pass).
+
+### Wave 1 on aero-build (2026-12-26)
+
+| Case | Result | Measured error (limit) | MLflow run |
+|---|---|---|---|
+| `blasius_flat_plate` | pass | Cf 2.15 % (5 %) | `d2d326723eee4a75a972ce7578ee0604` |
+| `laminar_airfoil_naca0012` | pass | Cl 0.23 % (1 %), Cd 0.16 % (10 %) | `448b479b3e924d19913df0d10fb29427` |
+| `cylinder_strouhal_re100` | pass | St 4.01 % (5 %) | `2f2a08fe96ce4ad497184b1e810bfedc` |
+| `t3a_flat_plate_transition` | pass | onset 18.4 % (20 %), Cf 24.4 % (25 %) | `ef96913e2e77446995aac712a95cd088` |
+| `turek_hron_cfd2` | pass | Cd 0.39 % (5 %), Cl 0.24 % (10 %) | `9acebf8731ca417ca2025878ca96915d` |
+| `flat_plate_te` | **fail** | Cf 12.63 % (5 %) | `37ae1eb8f0f74eafb00dc691ab6f987a` |
+| `bump_2d` | **fail** | Cp 23.6 % (3 %), Cf 64.3 % (5 %) | `92b434e742504064b5e49608d9aed2a1` |
+| `naca0012_verification` | **fail** | none: `solver-crashed` | `fddf754bae8c4ad3a91725377b8a4aba` |
+
+### `flat_plate_te`: the case runs at half the reference Reynolds number
+
+- **Measured:** Cf is 10 to 12.6 % above the CFL3D SST data along the whole plate. The solve converged
+  (1043 iterations, all residuals below 1e-6).
+- **Cause, shown from this run's output:** NASA defines Re = 5e6 per unit length, so 1e7 over the
+  2-unit plate, and `data/references/tmr/flat_plate/reference.md` says the same. `FlatPlateSpec.reynolds`
+  is based on the plate length, and the case sets it to 5e6. The solve therefore used nu = 4e-7
+  instead of 2e-7 (`constant/transportProperties`).
+- **Check:** at equal Re_x (our Cf at `x` against the reference at `x/2`, 179 points over
+  x = 0.05 to 0.99) the largest deviation is **0.41 %**. That is a comparison, not a result: the case
+  stays `fail` until it is run at the right Reynolds number.
+- **Not the cause:** the solver, the mesh (y+ of the first cell centre is below 0.1) and the
+  turbulence model. The "correlation-spread" explanation of Stage 10 is wrong.
+- **For Stage 25:** `reynolds=1.0e7`. This moves the case's `config_hash`. The SU2 path reads the same spec.
+
+### `bump_2d`: the floor ahead of and behind the bump is a solid wall
+
+- **Measured:** the suction peak is a quarter too weak (Cp -0.34 against -0.45 at x = 0.67). Cf is 26 to
+  64 % too low, and worst at the start of the wall: 0.0020 against 0.0056 at x = 0.005.
+- **Cause 1, shown from the case files:** NASA has a viscous wall only from x = 0 to 1.5 and symmetry
+  planes on the floor on both sides. `Bump2DSpec` describes exactly that, but `_bump_blockmesh` puts all three floor
+  blocks into the no-slip patch `wall` (`blockMeshDict`). The boundary layer has grown over 10 units
+  before it reaches the bump. Cf near x = 0 is what a flat plate has at Re_x = 3e7 (0.0020 to 0.0022).
+- **Open, in order of likelihood:** (2) the solve stopped at its 3000-iteration limit with p residuals of
+  1e-4 to 1.3e-3 over the last 1000 iterations, so it did not converge to its own criterion; this is the plateau known since Stage 10,
+  and it may have the same cause; (3) the inlet and outlet runs are 10 units long, against NASA's 25.
+- **For Stage 25:** split the floor patch, then re-run before touching anything else.
+- **A gap in the gate:** a steady solve that stops at its iteration limit is scored like a converged one.
+  Nothing records it. Ledger item.
+
+### `naca0012_verification`: numerical divergence from the first iterations
+
+- **Measured:** nothing. `simpleFoam` died of a floating-point exception after 85 iterations.
+- **Log evidence:** the Ux residual rises from iteration 5 on (0.003, then 0.056 at iteration 24) and never
+  falls back. At iteration 40 the forces are already unphysical (Cl = -2.97 and Cd = -2.58 for a symmetric
+  airfoil at zero incidence). The continuity error jumps from 8e-6 to 1.7e-2 between iterations 54 and 60.
+- **Correction to ADR-017:** it reports "~83 stable iterations" and reads the blow-up as the shedding
+  wake of a blunt base. This run was never stable, so that reading has no support here.
+- **Ranked causes, none tested:** (1) an impulsive start with second-order momentum convection, SIMPLEC
+  and U relaxation 0.7; (2) the cells at the blunt trailing edge (`trailing_edge_thickness` 0.0025, 8
+  cells) with a first cell of 2e-6; (3) a truly unsteady wake, once the first two are out of the way.
+- **For Stage 25:** start from a first-order or potential-flow field with lower relaxation, and log the
+  mesh quality first.
 
 ## 7. Open items for the next stage (and beyond)
 
