@@ -16,8 +16,8 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 
 # Stage 24 — Foundation III: Run the Registry — IN PROGRESS
 
-> **Stage 24 is open and `partial`. No registry run has started.** The compute plan is approved; two
-> pull requests land before the first run (§1).
+> **Stage 24 is open and `partial`.** The compute plan is approved, both preparatory pull requests are
+> merged (#90, #92), wave 1 is done (6 pass, 4 fail, §6a) and wave 2 started on 2026-12-26 at 13:10 UTC.
 >
 > - **The prompt of record** is `docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`.
 > - **The compute plan** is `docs/operator/stage-24-compute-plan.md`, approved by the operator on
@@ -32,8 +32,8 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 |---|---|:-:|---|
 | 1 | Bookkeeping (first commit) | ✅ | `.aero-stage` 24, Dependabot prefix `ci(stage-24)`, this handoff, README regenerated |
 | 2 | The compute plan, approved before the first run | ✅ | approved 2026-12-26 (§2) |
-| 3 | Every active-stack case runs once through the registry path, and is read back | ❌ | not started: needs PR 2 (below) |
-| 4 | The triage, one row per case | ❌ | not started |
+| 3 | Every active-stack case runs once through the registry path, and is read back | ⚠️ | wave 1 done (10 cases), wave 2 running (5), wave 3 to come (4) |
+| 4 | The triage, one row per case | ⚠️ | wave 1 in §6a |
 | 5 | The gate change (D1, D5) | ⚠️ | D5 is on; D1 is built (`--require-v1`) and becomes the default after wave 3 |
 | 6 | The close: `v0.1.3` | ❌ | — |
 
@@ -119,7 +119,7 @@ as written:
 Every run below was made on `main` at `ffc860f` through `aero vv run`, carries both v1 schemes, and was
 read back with `scripts/provenance_readback.py --mirror` (all checks pass).
 
-### Wave 1 on aero-build (2026-12-26)
+### Wave 1 (2026-12-26, 11:47 to 13:10 UTC; estimated 3 h)
 
 | Case | Result | Measured error (limit) | MLflow run |
 |---|---|---|---|
@@ -131,6 +131,10 @@ read back with `scripts/provenance_readback.py --mirror` (all checks pass).
 | `flat_plate_te` | **fail** | Cf 12.63 % (5 %) | `37ae1eb8f0f74eafb00dc691ab6f987a` |
 | `bump_2d` | **fail** | Cp 23.6 % (3 %), Cf 64.3 % (5 %) | `92b434e742504064b5e49608d9aed2a1` |
 | `naca0012_verification` | **fail** | none: `solver-crashed` | `fddf754bae8c4ad3a91725377b8a4aba` |
+| `turek_hron_cfd3` | **fail** | amplitude 29.8 % (15 %); Cd 3.77 % (5 %), f 2.93 % (5 %) | `4aed2d9ace294523943b4655d9967617` |
+| `oscillating_cylinder_lockin` | pass | St 0.63 % (3 %) | `2de7639cda344463b1d089ca436be024` |
+
+The first eight ran one after another on aero-build, the last two side by side on aero-dev.
 
 ### `flat_plate_te`: the case runs at half the reference Reynolds number
 
