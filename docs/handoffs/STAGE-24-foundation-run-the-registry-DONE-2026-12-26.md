@@ -68,6 +68,9 @@ The operator approved the plan on 2026-12-26 with all of its recommendations:
 | D6 | The Stage-17 surrogate certificate lapses on 2027-01-20. The `dataset_hash` ADR comes before any renewal |
 | D7 | `hg2007_rigid_foil` is deferred, like its flexible twin: Stage 20 left the values its time step needs empty for good |
 
+**ADR-054, accepted by the operator on 2026-12-29** ("yes, I accept ADR-054 as written"): the plunging-foil
+reference moves to thesis Fig 6.7, the 15 % tolerance stays, and only new runs can change a verdict.
+
 ## 3. Deviations from the stage plan
 
 Three statements of the stage prompt were wrong. The compute plan corrects them, and the prompt stays
@@ -249,7 +252,7 @@ The first eight ran one after another on aero-build, the last two side by side o
   25 % bands. Its own reference comes from chapter 5 and is not affected, and Stage 20 stays closed. No
   committed crate contains these cases.
 - **For the fix (needs the operator, Stage 26 or earlier):**
-  1. **ADR-054 (proposed 2026-12-29)** replaces the three values with Fig 6.7. The tolerance stays 15 %. It says
+  1. **ADR-054 (accepted 2026-12-29)** replaces the three values with Fig 6.7. The tolerance stays 15 %. It says
      openly that our numbers were known first and that the change favours us;
   2. dated errata on the documents above: done 2026-12-29. The case docstring changes with the values, and
      the recorded results are never edited;
@@ -268,7 +271,9 @@ The first eight ran one after another on aero-build, the last two side by side o
 ## 7. Open items for the next stage (and beyond)
 
 - **Wave 3:** the three wings, then their read-back and diagnosis.
-- **ADR-054 waits for the operator.** It replaces the misread plunging-foil reference (§6a).
+- **ADR-054 is accepted (2026-12-29); its change waits for a merge.** Branch `stage-24-foil-reference` holds
+  the new plunging-foil values and the check of clause D5. The pull request opens when the wings are done.
+  New runs need a compute plan, which also sets the longer run at St 0.4.
 - **Operator:**
   - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
     settings, reconnect, switch the repository back on);
@@ -290,7 +295,7 @@ The first eight ran one after another on aero-build, the last two side by side o
 ## 9. Artifacts produced
 
 - `docs/operator/stage-24-compute-plan.md`.
-- `docs/adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md` (proposed), with
+- `docs/adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md` (accepted), with
   `scripts/stage24_digitize_hg_fig67.py` and
   `data/references/unsteady/plunging_airfoil_hg2007/fig67_digitization.csv`.
 

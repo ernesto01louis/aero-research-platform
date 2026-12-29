@@ -1,13 +1,14 @@
 # ADR-054 — The plunging-foil thrust reference was read from the wrong axis: replace it with thesis Fig 6.7
 
-- **Status:** **proposed** — drafted 2026-12-29 on the operator's request ("yes, draft the decision
-  record and the correction notes"). Nothing below is in force until the operator accepts it:
-  `thrust.csv` still holds the old values, and the gate still scores against them.
+- **Status:** **accepted** — drafted 2026-12-29 on the operator's request, and **accepted by the operator
+  on 2026-12-29** ("yes, I accept ADR-054 as written"), recorded by the commit that lands this line.
+  - **In force on `main`** only once the pull request that changes `thrust.csv` is merged. Until then
+    the gate scores against the old values.
 - **Date:** 2026-12-29
 - **Deciders:** Operator (Louis Ernesto Schulte Moredo); Claude Code agent (Stage 24)
 - **Stage:** 24 (found while diagnosing wave 2; Stage-24 handoff §6a)
 - **Supersedes:** none
-- **Amends on acceptance:** ADR-022, its root cause and its cut of the grid study. ADR-022's text is
+- **Amends:** ADR-022, its root cause and its cut of the grid study. ADR-022's text is
   not edited; a dated note under its Status line points here.
 
 ## Context and problem statement
@@ -47,16 +48,16 @@ reference. Stage 12 replaced the values, and ADR-022 then explained the remainin
 
 ## Considered options
 
-1. **Fig 6.7, series "2D, Inflexible, Re=10,000"** (proposed).
+1. **Fig 6.7, series "2D, Inflexible, Re=10,000"** (chosen).
 2. **The one clean point of Fig 2.9:** at k_G = 1.71 both readings give St 0.19 at h = 0.175; C_T = 0.177,
    Re 20 000.
 3. **Fig 5.6a**, already digitized for Stage 20.
 4. **Fig 6.7, with the cases moved to measured Strouhal numbers**, so that nothing is interpolated.
 5. **Keep the values, or defer the cases.**
 
-## Decision outcome (proposed)
+## Decision outcome
 
-**Option 1**, with six clauses.
+Chose **option 1**, with six clauses.
 
 **D1 — Source.** Fig 6.7 (p. 154), series "2D, Inflexible, Re=10,000". §6.3.7 describes the model: NACA 0012,
 400 mm span, "with end plates at both ends". It matches the case in airfoil, amplitude (17.5 mm on a
@@ -144,7 +145,7 @@ Stated before acceptance, because it favours us. These are comparisons with the 
 
 ## Pros and cons of considered options
 
-### Option 1 — Fig 6.7 (proposed)
+### Option 1 — Fig 6.7 (chosen)
 
 - Good: the same airfoil, amplitude, Reynolds number and flow dimension as the case; against St; measured
   up to St 0.71, so St 0.4 is no longer an extrapolation.
@@ -176,6 +177,6 @@ Stated before acceptance, because it favours us. These are comparisons with the 
 
 - Diagnosis: `docs/handoffs/STAGE-24-foundation-run-the-registry-DONE-2026-12-26.md` §6a
 - Reference: `data/references/unsteady/plunging_airfoil_hg2007/{reference.md,fig67_digitization.csv}`
-- Related ADRs: ADR-005 (tolerances), ADR-022 (amended on acceptance), ADR-039 (Stage-20 bands, unchanged)
+- Related ADRs: ADR-005 (tolerances), ADR-022 (amended), ADR-039 (Stage-20 bands, unchanged)
 - External: S. Heathcote, PhD thesis, University of Bath, Figs 2.9, 2.10 and 6.7, §2.2.3 and §6.3.7:
   <https://purehost.bath.ac.uk/ws/files/188126105/Samuel_Francis_Heathcote_thesis.pdf>

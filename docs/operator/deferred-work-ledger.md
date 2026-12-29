@@ -429,7 +429,7 @@ visible; it fixes none of the physics or solver problems.
 
 ## Stage 24 (run the registry) — findings carried forward
 
-- [ ] **The plunging-foil reference** (ADR-054, proposed 2026-12-29): wrong axis. After acceptance: the new
+- [ ] **The plunging-foil reference** (ADR-054, accepted 2026-12-29): wrong axis. Still to do: merge the new
   `thrust.csv`, new runs of all five cases, a grid and time-step study.
 - [ ] **Check every other digitized reference against its figure**, axis labels first. Two wrong readings of
   one reference went unnoticed for almost six months.

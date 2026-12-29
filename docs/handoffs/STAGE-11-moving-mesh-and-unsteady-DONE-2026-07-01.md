@@ -30,7 +30,7 @@ next_stage_name: "Stage 12 — Verification & UQ Core"
 >
 > **Note (2026-12-29, Stage 24).** This stage was right to suspect the reference. Its 0.21 at St 0.4 was
 > wrong, and so was the value that Stage 12 put in its place. The matching data (thesis Fig 6.7) is about
-> 0.86, against C_T ≈ 0.96 here. See ADR-054 (proposed).
+> 0.86, against C_T ≈ 0.96 here. See ADR-054.
 
 ## 0. Headline
 
