@@ -20,6 +20,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
   convergence check watches the lift only, and at St 0.4 the thrust keeps changing from cycle to cycle.
   `evaluate` now raises `NotConvergedError` unless the mean thrust is known to 5 % (95 % confidence).
 
+### Added — the plunging-foil grid study (Stage 24, not run yet)
+
+- `scripts/foil_grid_study.py` runs one point of the approved grid and time-step study
+  (`docs/operator/plunging-foil-compute-plan.md`) and applies its rule: the registered runs start only if
+  the numerical uncertainty of the present mesh is at most 5 % in all four cases.
+
+### Changed — plunging foils (Stage 24)
+
+- **`refined()` scales every cell.** It changed only the cell counts, so a mesh study left the cells at the
+  wall and at both edges as they were. The present mesh is unchanged, byte for byte. The spec gains
+  `first_cell_front` and `first_cell_wake`, so the `config_hash` of all five cases moves.
+- **The St 0.4 case runs 103 plunge cycles instead of 23**, so that its mean thrust can be known to 5 %.
+
 ## [0.1.2] - 2026-12-24
 
 Stage 23, the second foundation stage of ADR-051 (provenance you can trust). It changes what a
