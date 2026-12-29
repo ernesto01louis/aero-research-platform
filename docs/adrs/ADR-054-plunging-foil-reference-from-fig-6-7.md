@@ -4,6 +4,8 @@
   on 2026-12-29** ("yes, I accept ADR-054 as written"), recorded by the commit that lands this line.
   - **In force on `main`** only once the pull request that changes `thrust.csv` is merged. Until then
     the gate scores against the old values.
+  - **Note 2026-12-29:** the cycle count in D5 ("about 62") was an estimate and is too low. The approved
+    [compute plan](../operator/plunging-foil-compute-plan.md) uses 100 counted cycles. The 5 % rule is unchanged.
 - **Date:** 2026-12-29
 - **Deciders:** Operator (Louis Ernesto Schulte Moredo); Claude Code agent (Stage 24)
 - **Stage:** 24 (found while diagnosing wave 2; Stage-24 handoff §6a)

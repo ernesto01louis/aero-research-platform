@@ -274,8 +274,8 @@ The first eight ran one after another on aero-build, the last two side by side o
 - **ADR-054 is accepted (2026-12-29); its change waits for a merge.** Branch `stage-24-foil-reference` holds
   the new plunging-foil values and the check of clause D5. The pull request opens when the wings are done.
   The new runs, the grid study and the longer run at St 0.4 are in
-  `docs/operator/plunging-foil-compute-plan.md`, **proposed 2026-12-29 and not approved**. Nothing in it runs
-  before the operator approves it.
+  `docs/operator/plunging-foil-compute-plan.md`, **approved by the operator on 2026-12-29 as written**. The runs
+  start after the wings and three merges: this branch, `stage-24-foil-reference` and `stage-24-foil-study`.
 - **Operator:**
   - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
     settings, reconnect, switch the repository back on);
@@ -297,7 +297,7 @@ The first eight ran one after another on aero-build, the last two side by side o
 ## 9. Artifacts produced
 
 - `docs/operator/stage-24-compute-plan.md`.
-- `docs/operator/plunging-foil-compute-plan.md` (proposed).
+- `docs/operator/plunging-foil-compute-plan.md` (approved 2026-12-29).
 - `docs/adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md` (accepted), with
   `scripts/stage24_digitize_hg_fig67.py` and
   `data/references/unsteady/plunging_airfoil_hg2007/fig67_digitization.csv`.

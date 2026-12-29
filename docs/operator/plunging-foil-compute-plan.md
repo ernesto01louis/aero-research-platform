@@ -1,6 +1,7 @@
-# Compute plan for the plunging-foil runs (PROPOSED 2026-12-29, not approved)
+# Compute plan for the plunging-foil runs (APPROVED 2026-12-29)
 
-Nothing in this plan runs before the operator approves it. It covers the "new runs and the grid study"
+**Approved by the operator on 2026-12-29 as written, with every recommendation (D1 to D5),** before any run
+("yes, I approve the foil compute plan as written"). Each merge keeps its own approval. The plan covers the "new runs and the grid study"
 that [ADR-054](../adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md) asks for. Results will go into the
 stage handoff, not into this file.
 
