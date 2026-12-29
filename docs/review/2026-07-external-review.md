@@ -93,6 +93,11 @@ reference; Stage 12 re-checked against the **primary source** (Heathcote's PhD t
 0.20–0.22) and concluded the **2-D laminar foil over-predicts by ~2–4×**, with root-cause pushed
 to Stage 13.
 
+> **Note added 2026-12-29 (Stage 24; not part of the review).** The reference this finding relies on was
+> read from the wrong axis. Against the matching data (thesis Fig 6.7) the solve at St 0.4 is about 11 % high,
+> not 2–4× too high. At St 0.2 and 0.3 it is 14 to 23 % low, so the case is still not validated. See ADR-054
+> (proposed).
+
 The reason this is a *critical* finding and not just a logged CONCERN: the plunging foil is the
 **"unsteady machinery" validation tier** — the direct precursor to rigid flapping (Stage 14) and
 the optimization (Stage 15). The clean win you *do* have (oscillating-cylinder lock-in, St within

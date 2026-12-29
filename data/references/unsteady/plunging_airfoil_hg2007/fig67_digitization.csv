@@ -1,0 +1,16 @@
+# Heathcote PhD thesis (Bath), Fig 6.7, p. 154: rigid NACA-0012, 2-D (end plates at both
+# ends), h = a/c = 0.175, Re = 10 000. FIGURE-DIGITIZED. Regenerate with
+# scripts/stage24_digitize_hg_fig67.py. Evidence for ADR-054; no code reads this file.
+# page_raster_sha256 = aa9b43cd9830f25efc878e8f413691064a7ed5b9382c198c6c2fe3ceb0c0cd6d (PDF page 175, 200 dpi, pymupdf 1.26.3)
+# The instrument term (5 % of thrust, thesis 2.2.2) is not included.
+strouhal,thrust_coefficient,u_reading_abs,u_axis_abs,u_strouhal_abs,method
+0.1703,0.1018,0.0078,0.0070,0.0017,corner
+0.2465,0.2729,0.0078,0.0070,0.0015,corner
+0.2855,0.3585,0.0078,0.0070,0.0015,corner
+0.3279,0.5510,0.0009,0.0070,0.0015,outline
+0.3711,0.7203,0.0009,0.0070,0.0015,outline
+0.4196,0.9484,0.0009,0.0070,0.0017,outline
+0.4700,1.1570,0.0009,0.0070,0.0015,outline
+0.5264,1.4760,0.0009,0.0070,0.0015,outline
+0.5848,1.8342,0.0009,0.0070,0.0015,outline
+0.6450,2.1747,0.0009,0.0070,0.0017,outline

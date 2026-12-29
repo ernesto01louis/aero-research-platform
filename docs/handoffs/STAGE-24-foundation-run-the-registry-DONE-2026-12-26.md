@@ -218,20 +218,21 @@ The first eight ran one after another on aero-build, the last two side by side o
 - **The file already contradicted itself:** it gives C_T = 0.20 at St 0.2, yet quotes the change from drag
   to thrust at St 0.17. That crossover belongs to the teardrop foil of chapter 5, not to the NACA 0012.
 - **The right figure is Fig 6.7** (p. 154): the rigid NACA 0012 at Re 10 000, h = 0.175, against St, "with end
-  plates at both ends", so nominally 2-D. That is exactly this case. Read with a script (three grey
-  thresholds agree within 0.002), its markers are C_T 0.551 at St 0.328, 0.720 at 0.371 and 0.948 at 0.420.
+  plates at both ends", so nominally 2-D. That is exactly this case. It is read by
+  `scripts/stage24_digitize_hg_fig67.py` into `fig67_digitization.csv`.
 
 | St | Ours, laminar / transition model | `thrust.csv` | Fig 6.7, interpolated | Deviation from Fig 6.7 |
 |---|---|---|---|---|
-| 0.2 | 0.130 / 0.144 | 0.20 | 0.14 ± 0.02 (markers partly hidden) | about -7 % / +3 %, reading alone ± 15 % |
-| 0.3 | 0.348 / 0.365 | 0.22 | 0.42 ± 0.02 (one marker partly hidden) | about -17 % / -13 % |
-| 0.4 | 0.950 | 0.30 | 0.85 ± 0.02 | about +11 % |
+| 0.2 | 0.130 / 0.144 | 0.20 | 0.168 ± 0.018 (markers partly hidden) | -23 % / -14 % |
+| 0.3 | 0.348 / 0.365 | 0.22 | 0.424 ± 0.025 (one marker partly hidden) | -18 % / -14 % |
+| 0.4 | 0.950 | 0.30 | 0.856 ± 0.044 | +11 % |
 
-- **That table is a comparison, not a result.** The uncertainties are for reading the figure only; the
-  strain gauge adds 5 %. All five cases stay `fail` until the reference is replaced and they are scored again.
+- **That table is a comparison, not a result.** The uncertainties include the figure reading and the 5 % of
+  the strain gauge. All five cases stay `fail` until the reference is replaced and they run again. A first
+  reading by eye gave 0.14 at St 0.2 (commit `caf0a78`); the script corrected it.
 - **What is left after the correction:**
-  - St 0.2 and 0.3 are settled: thrust per cycle is constant to 1e-4 over the last 8 cycles. The gap at
-    St 0.3 is therefore systematic, not a sampling error.
+  - St 0.2 and 0.3 are settled: thrust per cycle is constant to 1e-4 over the last 8 cycles. All four runs
+    are 14 to 23 % low, so the gap is systematic, not a sampling error.
   - St 0.4 never becomes periodic: thrust per cycle runs from 0.73 to 1.36 and the mean lift stays negative
     (deflected wake). The mean over cycles 4 to 22 is known to about ± 9 % only (95 %), so +11 % is
     not a safe pass. More cycles are needed.
@@ -241,17 +242,17 @@ The first eight ran one after another on aero-build, the last two side by side o
 - **Correction to ADR-022:** its root cause ("2-D against 3-D", a slope "far too steep" against a "nearly
   flat" experiment) has no support. The measured 2-D curve is as steep as ours, and the rig was 2-D.
   ADR-022 also dropped the grid study because the case was "a NO-GO regardless of discretization".
-  That reason is gone too: no mesh or time-step uncertainty exists for these foils.
+  That reason is gone too. The only mesh evidence is Stage 11's pair at St 0.4 (0.91 against 0.96).
 - **What repeats the error:** `reference.md` and `thrust.csv`, the case docstring, ADR-021 and ADR-022, the
   CHANGELOG (Stages 12 and 13), the Stage 11 to 13 handoffs, the July 2026 external review, and the four
   records `data/vv/stage13_reportable_plunging_*`. ADR-039 quotes ADR-022's -28 %/+58 % as a reason for its
   25 % bands. Its own reference comes from chapter 5 and is not affected, and Stage 20 stays closed. No
   committed crate contains these cases.
 - **For the fix (needs the operator, Stage 26 or earlier):**
-  1. an ADR that replaces the three values with Fig 6.7, digitized by script like Stage 20's
-     `digitization.csv`. The tolerance stays 15 %. The new values are higher, and our numbers were known when
-     the error was found, so the ADR must say so and rest on the figure alone;
-  2. errata on the files above, never edits of the recorded results;
+  1. **ADR-054 (proposed 2026-12-29)** replaces the three values with Fig 6.7. The tolerance stays 15 %. It says
+     openly that our numbers were known first and that the change favours us;
+  2. dated errata on the documents above: done 2026-12-29. The case docstring changes with the values, and
+     the recorded results are never edited;
   3. a grid and time-step study, more cycles at St 0.4, and efficiency as a second quantity;
   4. a check of every other digitized reference against its figure, axis labels first.
 
@@ -267,7 +268,7 @@ The first eight ran one after another on aero-build, the last two side by side o
 ## 7. Open items for the next stage (and beyond)
 
 - **Wave 3:** the three wings, then their read-back and diagnosis.
-- **The plunging-foil reference is misread (§6a).** Replacing it needs an ADR and the operator's decision.
+- **ADR-054 waits for the operator.** It replaces the misread plunging-foil reference (§6a).
 - **Operator:**
   - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
     settings, reconnect, switch the repository back on);
@@ -289,6 +290,9 @@ The first eight ran one after another on aero-build, the last two side by side o
 ## 9. Artifacts produced
 
 - `docs/operator/stage-24-compute-plan.md`.
+- `docs/adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md` (proposed), with
+  `scripts/stage24_digitize_hg_fig67.py` and
+  `data/references/unsteady/plunging_airfoil_hg2007/fig67_digitization.csv`.
 
 ## 10. Confidence / risk note
 

@@ -7,6 +7,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
 
 ## [Unreleased]
 
+### Fixed — a wrong reference, found while diagnosing the plunging foils (Stage 24)
+
+- **The plunging-foil thrust reference was read from the wrong axis.** `thrust.csv` takes thesis Fig 2.9 as
+  thrust against Strouhal number; it is thrust against reduced frequency at one constant St. ADR-054
+  (**proposed**) replaces the values with Fig 6.7, digitized by `scripts/stage24_digitize_hg_fig67.py`.
+  Until it is accepted, `thrust.csv` and the gate are unchanged. Dated errata mark the statements that
+  relied on it (ADR-021, ADR-022, the 0.0.12 and 0.0.13 entries below, the Stage 11 to 13 handoffs, the
+  July 2026 external review). No tolerance moved, no recorded run changed.
+
 ## [0.1.2] - 2026-12-24
 
 Stage 23, the second foundation stage of ADR-051 (provenance you can trust). It changes what a
@@ -605,6 +614,8 @@ reproduced identically.
   massive improvement over Stage-12 (anchor error 320% -> 28-58%) with a validated trend. The
   transition MODEL is verified (T3A) — the piece Stage 14 builds on — so the foil NO-GO does not
   block the flagship.
+  *Erratum, 2026-12-29 (Stage 24): the reference values were read from the wrong axis, so the "flat"
+  experiment, the "too steep" slope and the root cause are wrong. See ADR-054 (proposed).*
 - Recorded the Stage-12 Invariant-10/11 required-check promotions in the deferred-work ledger.
 
 ### Deferred (operator scope — tight GO path)
@@ -669,6 +680,8 @@ reproduced identically.
 - HG rigid-foil reference corrected to primary-source values (Heathcote thesis: C_T ≈ 0.20–0.22
   over St 0.2–0.3, not the digitized 0.04/0.11/0.21). Re-attributes the Stage-11 CONCERN: our
   2-D laminar foil **over-predicts** (~2–4×), not the reference; root-cause → Stage 13.
+  *Erratum, 2026-12-29 (Stage 24): these values are wrong too. They were read from the wrong axis of
+  Fig 2.9. See ADR-054 (proposed).*
 - `vv-required` selector excludes the multi-hour moving-mesh cases (`moving` marker) — they
   exceed the 60-min CI budget and run via the driver.
 

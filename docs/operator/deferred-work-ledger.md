@@ -427,6 +427,18 @@ visible; it fixes none of the physics or solver problems.
   and 2026-12-20; Stage-23 handoff §6). Fix in the `aero-base` Ansible role: order `ufw.service`
   after `nftables.service` with a systemd drop-in, or disable nftables, whose ruleset is empty.
 
+## Stage 24 (run the registry) — findings carried forward
+
+- [ ] **The plunging-foil reference** (ADR-054, proposed 2026-12-29): wrong axis. After acceptance: the new
+  `thrust.csv`, new runs of all five cases, a grid and time-step study.
+- [ ] **Check every other digitized reference against its figure**, axis labels first. Two wrong readings of
+  one reference went unnoticed for almost six months.
+- [ ] **A run does not record which reference it was scored against.** `config_hash` hashes the case only, and
+  no tag names the reference values.
+- [ ] **Stage 20's `pdf_content_sha256` no longer matches a fresh download of the thesis** (2026-12-29: one byte
+  longer), so `scripts/stage20_digitize_hg_figures.py` refuses it. The page rasters are identical, and they
+  are the check that works.
+
 ## What a CFD specialist would probe — carried from the Stage-23 re-evaluation (2026-10-24)
 
 An outside review of the optimizer (2026-10-15, re-read and checked against `main` on 2026-10-24)

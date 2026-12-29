@@ -16,6 +16,10 @@ turbulence path to the OpenFOAM adapter and **pin + verify** it before the Stage
 flapping flagship is built on top of it (Hard Rule 8 — PIN HEAVY DEPS; Hard Rule 15 —
 VALIDATE-AGAINST-EXPERIMENT).
 
+> **Erratum (2026-12-29, Stage 24).** "Over-predicts thrust ~2-4x" above, and "primary-source-verified",
+> are wrong: the reference was read from the wrong axis (ADR-054, proposed). At St 0.4 the solve is about 11 %
+> above the matching data. This ADR's decision does not rest on it: the transition model is verified on T3A.
+
 ## Decision drivers
 
 - OpenFOAM-ESI **v2412 is already pinned** (ADR-003); its native transition model is the

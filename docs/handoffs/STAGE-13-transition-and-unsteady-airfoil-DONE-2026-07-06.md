@@ -24,6 +24,11 @@ next_stage_name: "Stage 14 — Rigid Flapping-Wing Validation"
 > the transition model is verified (T3A onset GREEN), the plunging-foil over-prediction is resolved
 > as a **documented, root-caused NO-GO** (tolerance not relaxed — operator-approved honest split),
 > both ADRs ratified, the Stage-14 prompt authored.
+>
+> **Erratum (2026-12-29, Stage 24).** The plunging-foil half of this handoff rests on a reference read from
+> the wrong axis. Against the matching 2-D data (thesis Fig 6.7) the slope is not too steep, and "2-D against
+> 3-D" is not shown to be the cause. So §7's "a genuine 3-D solve is the only path to the 15% band" does not
+> hold. The transition model (T3A) is not affected. See the erratum in ADR-022 and ADR-054 (proposed).
 
 ## 0. Headline
 

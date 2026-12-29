@@ -38,6 +38,11 @@ Stage-11 plunging-foil CONCERN was **verified against the primary source** (Heat
 thesis) and **re-attributed**: the reference was ~right (~0.2), our 2-D laminar solve
 **over-predicts** — a Stage-13 root-cause item, tolerance not relaxed.
 
+> **Erratum (2026-12-29, Stage 24).** The re-attribution is wrong. The "corrected" values were read from
+> thesis Fig 2.9 as thrust against St, but that figure plots thrust against reduced frequency at one
+> constant St. The matching data (Fig 6.7) is about 0.17, 0.42 and 0.86 at St 0.2, 0.3 and 0.4. This also
+> applies to §3 and to deliverable 5. See ADR-054 (proposed).
+
 ## 1. Deliverables status
 
 | # | Deliverable (from the stage prompt) | Status | Note |
