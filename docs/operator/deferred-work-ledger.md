@@ -438,6 +438,11 @@ visible; it fixes none of the physics or solver problems.
 - [ ] **Stage 20's `pdf_content_sha256` no longer matches a fresh download of the thesis** (2026-12-29: one byte
   longer), so `scripts/stage20_digitize_hg_figures.py` refuses it. The page rasters are identical, and they
   are the check that works.
+- [ ] **`grid_convergence_index` calls a diverging series monotone** (2026-12-29). For 0.12, 0.13, 0.15 from
+  coarse to fine, where the steps grow, it reports `monotonic=True` and order 1.74, so `--mesh-sweep` prints
+  no warning. The plunging-foil study checks this itself. Check the sweeps already on record when fixing it.
+- [ ] **`refined()` of the other cases** may leave graded first cells at their size, as the plunging foil's did
+  until `stage-24-foil-study`. Check each before trusting its mesh sweep.
 
 ## What a CFD specialist would probe — carried from the Stage-23 re-evaluation (2026-10-24)
 
