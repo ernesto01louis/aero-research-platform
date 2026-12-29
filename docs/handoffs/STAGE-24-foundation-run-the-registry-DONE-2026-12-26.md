@@ -17,7 +17,8 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 # Stage 24 — Foundation III: Run the Registry — IN PROGRESS
 
 > **Stage 24 is open and `partial`.** The compute plan is approved, both preparatory pull requests are
-> merged (#90, #92), wave 1 is done (6 pass, 4 fail, §6a) and wave 2 started on 2026-12-26 at 13:10 UTC.
+> merged (#90, #92). Waves 1 and 2 are done (6 pass, 9 fail, §6a) and `turek_hron_fsi3` passes. The three
+> flapping wings, the last cases, have been running since 2026-12-29 16:02 UTC.
 >
 > - **The prompt of record** is `docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`.
 > - **The compute plan** is `docs/operator/stage-24-compute-plan.md`, approved by the operator on
@@ -32,8 +33,8 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 |---|---|:-:|---|
 | 1 | Bookkeeping (first commit) | ✅ | `.aero-stage` 24, Dependabot prefix `ci(stage-24)`, this handoff, README regenerated |
 | 2 | The compute plan, approved before the first run | ✅ | approved 2026-12-26 (§2) |
-| 3 | Every active-stack case runs once through the registry path, and is read back | ⚠️ | wave 1 done (10 cases), wave 2 running (5), wave 3 to come (4) |
-| 4 | The triage, one row per case | ⚠️ | wave 1 in §6a |
+| 3 | Every active-stack case runs once through the registry path, and is read back | ⚠️ | 16 of 19 done: waves 1 and 2, and `turek_hron_fsi3`; the three wings are running |
+| 4 | The triage, one row per case | ⚠️ | waves 1 and 2 in §6a; the wings are open |
 | 5 | The gate change (D1, D5) | ⚠️ | D5 is on; D1 is built (`--require-v1`) and becomes the default after wave 3 |
 | 6 | The close: `v0.1.3` | ❌ | — |
 
@@ -196,9 +197,77 @@ The first eight ran one after another on aero-build, the last two side by side o
 - **For the fix (needs a decision, Stage 25 or later):** give the registered case the 2 layers of R0, and
   run a mesh study before calling it a pass.
 
+### Wave 2 (2026-12-26, 13:10 to 23:35 UTC; 10.4 h, estimated 10 to 12 h)
+
+| Case | Result | C_T measured | C_T in `thrust.csv` | Error (limit 15 %) | Wall time (estimate) | MLflow run |
+|---|---|---|---|---|---|---|
+| `plunging_airfoil_hg2007` (St 0.4) | **fail** | 0.950 | 0.30 | 216.8 % | 9.8 h (7.3 to 9.7) | `6e5dcc9269d2439cb46bf1c4f5add310` |
+| `plunging_airfoil_hg2007_st02` | **fail** | 0.130 | 0.20 | 35.2 % | 9.4 h (8.9) | `7ea68de31e2543b994ff1867410edabd` |
+| `plunging_airfoil_hg2007_st02_lm` | **fail** | 0.144 | 0.20 | 27.8 % | 10.4 h (9.9) | `e1110e1ef311424994ff22aafddb3be0` |
+| `plunging_airfoil_hg2007_st03` | **fail** | 0.348 | 0.22 | 58.2 % | 7.3 h (7.1) | `9ae3ddf055ed43e094e4d20f59bbaab7` |
+| `plunging_airfoil_hg2007_st03_lm` | **fail** | 0.365 | 0.22 | 66.1 % | 8.5 h (7.9) | `c2d5cd975e534bde8a8eb4547b14c4df` |
+
+### The five plunging foils: the reference is misread, so these errors measure nothing
+
+- **Cause, shown from the source:** `thrust.csv` was read from Fig 2.9 of the Heathcote thesis (p. 56) as
+  thrust against Strouhal number. That figure plots thrust against **reduced frequency k_G**, and §2.2.3
+  says its series are at **one constant St of 0.19**. The St values in `reference.md` are what k_G gives at a
+  fixed h = 0.175 (St = 2 k_G h/π: k_G 1.5, 2.4 and 3 become St 0.17, 0.27 and 0.33), so Stage 12
+  probably converted the axis that way. All three reference values are affected; 0.30 at St 0.4 was an
+  estimate from the start.
+- **The file already contradicted itself:** it gives C_T = 0.20 at St 0.2, yet quotes the change from drag
+  to thrust at St 0.17. That crossover belongs to the teardrop foil of chapter 5, not to the NACA 0012.
+- **The right figure is Fig 6.7** (p. 154): the rigid NACA 0012 at Re 10 000, h = 0.175, against St, "with end
+  plates at both ends", so nominally 2-D. That is exactly this case. Read with a script (three grey
+  thresholds agree within 0.002), its markers are C_T 0.551 at St 0.328, 0.720 at 0.371 and 0.948 at 0.420.
+
+| St | Ours, laminar / transition model | `thrust.csv` | Fig 6.7, interpolated | Deviation from Fig 6.7 |
+|---|---|---|---|---|
+| 0.2 | 0.130 / 0.144 | 0.20 | 0.14 ± 0.02 (markers partly hidden) | about -7 % / +3 %, reading alone ± 15 % |
+| 0.3 | 0.348 / 0.365 | 0.22 | 0.42 ± 0.02 (one marker partly hidden) | about -17 % / -13 % |
+| 0.4 | 0.950 | 0.30 | 0.85 ± 0.02 | about +11 % |
+
+- **That table is a comparison, not a result.** The uncertainties are for reading the figure only; the
+  strain gauge adds 5 %. All five cases stay `fail` until the reference is replaced and they are scored again.
+- **What is left after the correction:**
+  - St 0.2 and 0.3 are settled: thrust per cycle is constant to 1e-4 over the last 8 cycles. The gap at
+    St 0.3 is therefore systematic, not a sampling error.
+  - St 0.4 never becomes periodic: thrust per cycle runs from 0.73 to 1.36 and the mean lift stays negative
+    (deflected wake). The mean over cycles 4 to 22 is known to about ± 9 % only (95 %), so +11 % is
+    not a safe pass. More cycles are needed.
+  - Efficiency (recomputed here, not a logged metric) is 0.17, 0.14 and 0.17 for the laminar runs at St 0.2,
+    0.3 and 0.4. Fig 2.10 shows about 0.19, 0.14 and 0.11 (read by eye). At St 0.4 our power input is about
+    a quarter too low, so the thrust there may be close for the wrong reason.
+- **Correction to ADR-022:** its root cause ("2-D against 3-D", a slope "far too steep" against a "nearly
+  flat" experiment) has no support. The measured 2-D curve is as steep as ours, and the rig was 2-D.
+  ADR-022 also dropped the grid study because the case was "a NO-GO regardless of discretization".
+  That reason is gone too: no mesh or time-step uncertainty exists for these foils.
+- **What repeats the error:** `reference.md` and `thrust.csv`, the case docstring, ADR-021 and ADR-022, the
+  CHANGELOG (Stages 12 and 13), the Stage 11 to 13 handoffs, the July 2026 external review, and the four
+  records `data/vv/stage13_reportable_plunging_*`. ADR-039 quotes ADR-022's -28 %/+58 % as a reason for its
+  25 % bands. Its own reference comes from chapter 5 and is not affected, and Stage 20 stays closed. No
+  committed crate contains these cases.
+- **For the fix (needs the operator, Stage 26 or earlier):**
+  1. an ADR that replaces the three values with Fig 6.7, digitized by script like Stage 20's
+     `digitization.csv`. The tolerance stays 15 %. The new values are higher, and our numbers were known when
+     the error was found, so the ADR must say so and rest on the figure alone;
+  2. errata on the files above, never edits of the recorded results;
+  3. a grid and time-step study, more cycles at St 0.4, and efficiency as a second quantity;
+  4. a check of every other digitized reference against its figure, axis labels first.
+
+### Wave 3 so far
+
+- `turek_hron_fsi3`: **pass** on all five quantities (errors 0.9 to 4.7 %), MLflow
+  `477b2cc559ac4bdfa5778fe956535269`, 32.0 h against 20.3 h estimated. The slowdown is not explained yet.
+- **The wings started 32 h late.** The load beside FSI3 was 10.7 of 16 CPUs, so the queue held them
+  back as planned. Nothing started them when FSI3 ended on 2026-12-28 07:40 UTC, because the watcher
+  had died with its session. They were started by hand on 2026-12-29 at 16:02 UTC. A hold needs a waiter
+  that does not depend on a session.
+
 ## 7. Open items for the next stage (and beyond)
 
-- **PR 2, then waves 1 to 3** of the compute plan, with a read-back after each wave.
+- **Wave 3:** the three wings, then their read-back and diagnosis.
+- **The plunging-foil reference is misread (§6a).** Replacing it needs an ADR and the operator's decision.
 - **Operator:**
   - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
     settings, reconnect, switch the repository back on);
