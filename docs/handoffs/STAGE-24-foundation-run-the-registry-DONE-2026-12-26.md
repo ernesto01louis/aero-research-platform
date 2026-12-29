@@ -71,6 +71,10 @@ The operator approved the plan on 2026-12-26 with all of its recommendations:
 **ADR-054, accepted by the operator on 2026-12-29** ("yes, I accept ADR-054 as written"): the plunging-foil
 reference moves to thesis Fig 6.7, the 15 % tolerance stays, and only new runs can change a verdict.
 
+**Merges, approved by the operator on 2026-12-29** ("open the pull requests once the wings are done", "merge
+the pull requests once their checks pass"): the pull requests of `stage-24-wave-results`,
+`stage-24-foil-reference` and `stage-24-foil-study`, in this order. Tags and releases are not included.
+
 ## 3. Deviations from the stage plan
 
 Three statements of the stage prompt were wrong. The compute plan corrects them, and the prompt stays
