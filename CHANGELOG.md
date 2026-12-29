@@ -9,12 +9,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
 
 ### Fixed — a wrong reference, found while diagnosing the plunging foils (Stage 24)
 
-- **The plunging-foil thrust reference was read from the wrong axis.** `thrust.csv` takes thesis Fig 2.9 as
+- **The plunging-foil thrust reference was read from the wrong axis.** `thrust.csv` took thesis Fig 2.9 as
   thrust against Strouhal number; it is thrust against reduced frequency at one constant St. ADR-054
   (accepted 2026-12-29) replaces the values with Fig 6.7, digitized by
   `scripts/stage24_digitize_hg_fig67.py`. Dated errata mark the statements that
   relied on it (ADR-021, ADR-022, the 0.0.12 and 0.0.13 entries below, the Stage 11 to 13 handoffs, the
-  July 2026 external review). No tolerance moved, no recorded run changed.
+  July 2026 external review). No tolerance moved, no recorded run changed. The five cases keep their
+  `fail` until new runs replace them.
+- **A plunging foil gets no verdict from an average that is too short** (ADR-054 D5). The loader's
+  convergence check watches the lift only, and at St 0.4 the thrust keeps changing from cycle to cycle.
+  `evaluate` now raises `NotConvergedError` unless the mean thrust is known to 5 % (95 % confidence).
 
 ## [0.1.2] - 2026-12-24
 

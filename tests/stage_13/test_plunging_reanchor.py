@@ -44,11 +44,11 @@ def test_reanchor_strouhal_and_model() -> None:
 
 
 def test_reanchor_reference_uses_variant_strouhal() -> None:
-    # St=0.2 -> C_T ref 0.20; St=0.3 -> 0.22 (the corrected in-range HG points).
+    # Thesis Fig 6.7, 2-D rigid NACA-0012 at Re = 1e4 (ADR-054).
     ref02 = UNSTEADY_CASES["plunging_airfoil_hg2007_st02"].reference(_REPO_ROOT)
-    assert ref02.scalars["thrust_coefficient"] == pytest.approx(0.20)
+    assert ref02.scalars["thrust_coefficient"] == pytest.approx(0.168)
     ref03 = UNSTEADY_CASES["plunging_airfoil_hg2007_st03"].reference(_REPO_ROOT)
-    assert ref03.scalars["thrust_coefficient"] == pytest.approx(0.22)
+    assert ref03.scalars["thrust_coefficient"] == pytest.approx(0.424)
 
 
 # --- transition moving case ---------------------------------------------------
