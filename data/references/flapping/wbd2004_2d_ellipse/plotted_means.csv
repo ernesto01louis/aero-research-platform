@@ -1,6 +1,6 @@
 # Time means of the plotted force curves: Wang, Birch & Dickinson (2004) Figs 2-4 and 7, and
 # Bos et al. (2008) Fig 4 (their own simulation of the symmetrical case). Read from vector paths.
-# Regenerate with scripts/stage24_digitize_wbd_figs.py. Evidence for ADR-055; no code reads this.
+# Regenerate with scripts/stage24_digitize_wbd_figs.py. Source of mean_coefficients.csv (ADR-055).
 # page_raster_sha256 (200 dpi, pymupdf 1.26.3): wang p.453 7a7063387249d4822b73623e02476c713c8a2ea3f9626c3283ced36db3a8f6c8
 #   bos p.347 afc1bb00a1324ee3cb6b492d45703c9a2d346b58374753a1b5fb0108b38e90bd
 figure,rotation_timing,quantity,series,plotted_mean,plotted_max,printed_mean,printed_over_plotted

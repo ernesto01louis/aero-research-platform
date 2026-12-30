@@ -7,18 +7,20 @@ rotation timings — advanced / symmetrical / delayed (pitch phase phi = +45 / 0
 are the Dickinson (1999) lift-enhancement signature.
 
 **Gated quantity: the symmetrical-rotation stroke-averaged mean lift coefficient**, anchored
-to the WBD *experiment* (their 3-D robotic-wing measurement, mean C_L = 0.86). This is the
-robust anchor: WBD's own 2-D computation reproduced it to within ~5 % (0.82), and 2-D matches
-3-D well for advanced/symmetrical lift and all drag. The **delayed** timing is a documented 2-D
+to the WBD *experiment* (their 3-D robotic-wing measurement, mean C_L = 0.432 over the plotted
+curve). This is the robust anchor: WBD's own 2-D computation reproduced it to within ~5 %, and 2-D
+matches 3-D well for advanced/symmetrical lift and all drag. The **delayed** timing is a documented 2-D
 failure (their own 2-D under-predicts the delayed mean lift ~2x with a phase shift), so it is
 carried as a DIAGNOSTIC, never gated. The advanced > symmetrical > delayed ordering and the
 phase-resolved lift/drag traces are additional (non-gated) evidence.
 
 Coefficients use the WBD normalisation (peak quasi-steady force; :mod:`aero.postprocess.
-flapping_forces`), reproducing the paper's reported numbers 1:1. Reference values and their
-digitization/model-form uncertainty are in
+flapping_forces`), which is the scale of the paper's plotted curves. The averages printed in its
+text (0.86 for the gated case) are twice as large and are not used (ADR-055). Reference values and
+their uncertainty are in
 ``data/references/flapping/wbd2004_2d_ellipse/reference.md``; the acceptance band is
-pre-registered in ``docs/vv/stage14-preregistration.md`` (fixed before any campaign run).
+pre-registered in ``docs/vv/stage14-preregistration.md`` (fixed before any campaign run; its
+erratum is beside it). A pass on the mean alone is not a validation (ADR-055 D7).
 """
 
 from __future__ import annotations
@@ -133,12 +135,12 @@ class FlappingWingWBD2004:
         return ReferenceData(
             case_name=self.name,
             source="Wang, Birch & Dickinson 2004 (J Exp Biol 207:449-460), robotic-wing "
-            "stroke-averaged mean lift (WBD normalisation)",
+            "stroke-averaged mean lift, mean of the plotted curve (WBD normalisation, ADR-055)",
             scalars={"mean_lift_coefficient": cl},
         )
 
     def metrics(self) -> tuple[MetricSpec, ...]:
-        # ONLY the stroke-averaged mean lift is gated (the robust, text-sourced anchor). The
+        # ONLY the stroke-averaged mean lift is gated (the robust anchor). The
         # delayed timing is a known 2-D failure and is reported, not gated; drag + the
         # phase-resolved traces are diagnostics produced by the reportable/LEV scripts.
         return (

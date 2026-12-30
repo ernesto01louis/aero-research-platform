@@ -51,9 +51,9 @@ def test_variant_phase_mapping(name: str, phase: float) -> None:
 @pytest.mark.parametrize(
     ("name", "cl_exp"),
     [
-        ("flapping_wing_wbd2004", 0.86),
-        ("flapping_wing_wbd2004_advanced", 0.93),
-        ("flapping_wing_wbd2004_delayed", 0.38),
+        ("flapping_wing_wbd2004", 0.432),
+        ("flapping_wing_wbd2004_advanced", 0.466),
+        ("flapping_wing_wbd2004_delayed", 0.190),
     ],
 )
 def test_reference_anchors_to_experiment(name: str, cl_exp: float) -> None:

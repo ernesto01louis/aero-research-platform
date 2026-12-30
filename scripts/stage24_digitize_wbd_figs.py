@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Means of the force curves plotted by Wang, Birch & Dickinson (2004), read from the PDF's vector paths.
 
-WHY: ``wbd2004_2d_ellipse/mean_coefficients.csv`` holds the averages printed in the paper's text. They
-are twice the means of the paper's own plotted curves, which follow the normalisation the paper
-defines and the platform uses (ADR-055). This script measures both papers' plotted curves.
+WHY: the averages printed in the paper's text are twice the means of its own plotted curves, which follow the
+normalisation the paper defines and the platform uses (ADR-055). This script measures the plotted curves
+of both papers. ``wbd2004_2d_ellipse/mean_coefficients.csv``, the reference of the cases, copies the Figs 2-4 rows.
 
 METHOD: the curves are vector paths, so nothing is traced from pixels. The y axis is fitted to the
 drawn tick marks (Wang) or to the drawn frame (Bos). A mean is the time mean over everything
@@ -173,7 +173,7 @@ def main() -> int:
     buf.write(
         "# Time means of the plotted force curves: Wang, Birch & Dickinson (2004) Figs 2-4 and 7, and\n"
         "# Bos et al. (2008) Fig 4 (their own simulation of the symmetrical case). Read from vector paths.\n"
-        "# Regenerate with scripts/stage24_digitize_wbd_figs.py. Evidence for ADR-055; no code reads this.\n"
+        "# Regenerate with scripts/stage24_digitize_wbd_figs.py. Source of mean_coefficients.csv (ADR-055).\n"
         f"# page_raster_sha256 (200 dpi, pymupdf {PYMUPDF_PIN}): wang p.453 {digests[0]}\n"
         f"#   bos p.347 {digests[1]}\n"
     )

@@ -675,8 +675,11 @@ class OpenFOAMSolver(Solver):
 
         t_start = float(t[0]) + conv.converged_from_cycle * period
         tail = t >= t_start - 1.0e-12
-        mean_cl = float(cl[tail].mean())
-        mean_cd = float(cd[tail].mean())
+        # Time means over the whole converged cycles. The time step varies within a stroke, so a plain
+        # mean of the samples is biased (0.54 instead of 0.47 for the July wing, ADR-055 D5).
+        drag = segment_cycles(Signal.from_arrays(t, cd, name="drag_coefficient"), period=period)
+        mean_cl = float(np.mean(samples.per_cycle_mean[conv.converged_from_cycle :]))
+        mean_cd = float(np.mean(drag.per_cycle_mean[conv.converged_from_cycle :]))
         scalars = {
             "mean_lift_coefficient": mean_cl,
             "mean_drag_coefficient": mean_cd,

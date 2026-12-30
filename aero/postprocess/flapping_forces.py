@@ -15,8 +15,8 @@ the wing's own motion. Two coefficient conventions are produced:
       N_L = max_t[ 0.5 rho c u(t)^2 C_L,qs(alpha(t)) ]     (N_D analogous)
       C_L(t) = F_lift(t) / N_L                              C_D(t) = F_drag(t) / N_D
 
-  This reproduces the paper's reported coefficients exactly (their 2-D symmetric mean C_L
-  = 0.82, experiment 0.86), so the platform's numbers compare 1:1 with the published values.
+  This is the scale of the paper's plotted curves (experiment, symmetrical: mean C_L = 0.432).
+  The averages printed in its text (0.86) are twice as large; never compare with those (ADR-055).
 
 * **Conventional C(U_max)** = ``F / (0.5 rho u_ref^2 c span)`` with ``u_ref = U_max = omega A0/2``
   — a diagnostic, normalisation-agnostic cross-check (the WBD coefficient is this divided by a

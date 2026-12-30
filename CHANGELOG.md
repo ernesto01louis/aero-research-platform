@@ -16,14 +16,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
   relied on it (ADR-021, ADR-022, the 0.0.12 and 0.0.13 entries below, the Stage 11 to 13 handoffs, the
   July 2026 external review). No tolerance moved, no recorded run changed.
 
-- **The flapping-wing reference is on twice our scale.** `mean_coefficients.csv` holds averages that Wang, Birch and Dickinson
+- **The flapping-wing reference was on twice our scale.** `mean_coefficients.csv` held averages that Wang, Birch and Dickinson
   (2004) print in their text. They are 2.0 times the means of the paper's own plotted curves, which use our
   normalization. ADR-055 (accepted 2026-12-30) replaces them with the plotted means, read by
   `scripts/stage24_digitize_wbd_figs.py`. Stage 14's root cause, "overset wake-capture dissipation", is withdrawn.
   Dated errata mark the statements that relied on it: ADR-024, ADR-026, ADR-051, the 0.0.14 entry below, the
   Stage 14 handoff, the pre-registration and its crate (in files beside them), the draft paper and the
   rigid-flapping prompt. The release notes of v0.1.0 to v0.1.2 also state the 45.7 % miss. The 25 % limit stays and no
-  recorded run changed.
+  recorded run changed. The three wings keep their `fail` until new runs replace them.
+- **The flapping wing's motion table carries 12 significant digits instead of 8** (ADR-055 D5). The time column lost a decimal
+  at t = 100, the likely cause of the force spikes from there on. A short run across t = 100 has to confirm it.
+- **The flapping loader averages over time, not over samples** (ADR-055 D5). The time step varies within a stroke:
+  the old mean would have reported 0.54 instead of 0.47 for the symmetrical wing.
 
 ## [0.1.2] - 2026-12-24
 

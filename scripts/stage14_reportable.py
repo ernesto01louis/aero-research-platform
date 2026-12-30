@@ -8,7 +8,7 @@ segments cycles, and composes:
   * the WBD-normalised stroke-averaged **mean lift coefficient** over the converged tail;
   * its batch-means ``u95_statistical`` (on the per-cycle mean-lift series);
   * ``u95_numerical`` from a space+time GCI JSON (``scripts/stage14_gci.py``);
-  * ``u95_input`` from the reference (text-sourced WBD means; ~5%), recorded as ``estimated``.
+  * ``u95_input`` from the reference (means of the plotted WBD curves; ~5%), recorded as ``estimated``.
 
 The experiment anchor compares the mean lift against the WBD *experiment* value (the case's
 ``reference()``) at the pre-registered metric tolerance. Composes + MLflow-logs a
@@ -72,7 +72,7 @@ def main() -> None:
         "--u95-input-frac",
         type=float,
         default=0.05,
-        help="Fractional reference/model-form U95 (WBD means are text-sourced; ~5%).",
+        help="Fractional reference/model-form U95 (WBD means are read from the plots; ~5%).",
     )
     ap.add_argument(
         "--no-thesis-grade", action="store_true", help="Force 'validated' (e.g. anchor fails)"
@@ -128,7 +128,7 @@ def main() -> None:
         u95_numerical=u95_num,
         stat=stat,
         u95_input_frac=args.u95_input_frac,
-        u95_input_basis="estimated",  # WBD means are text-sourced (P1d)
+        u95_input_basis="estimated",  # WBD means are read from the plots (P1d, ADR-055)
         anchor=anchor,
         allow_thesis_grade=not args.no_thesis_grade,
     )
