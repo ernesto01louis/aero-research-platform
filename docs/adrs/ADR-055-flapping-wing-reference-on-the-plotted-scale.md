@@ -1,12 +1,17 @@
 # ADR-055 — The flapping-wing reference is on twice our scale: use the means of the plotted curves
 
-- **Status:** **proposed** — drafted 2026-12-30 on the operator's request. Nothing changes until the operator
-  accepts it: no reference value, no code, no recorded result.
+- **Status:** **accepted** — drafted 2026-12-30 on the operator's request, and **accepted by the operator on
+  2026-12-30** ("yes, I accept ADR-055 as written"), recorded by the commit that lands this line.
+  - **In force on `main`** only once the pull request that changes `mean_coefficients.csv` is merged. Until
+    then the gate scores against the old values.
+  - **Where two of the notes are:** the crate check requires `docs/vv/stage14-preregistration.md` to stay equal
+    to the copy in the crate, and `crates/README.md` is generated. So their notes are separate files:
+    `docs/vv/stage14-preregistration-ERRATUM.md` and `crates/ERRATA.md`.
 - **Date:** 2026-12-30
 - **Deciders:** Operator (Louis Ernesto Schulte Moredo); Claude Code agent (Stage 24)
 - **Stage:** 24 (found while diagnosing wave 3; Stage-24 handoff §6a)
 - **Supersedes:** none
-- **Amends on acceptance:** the reference values ratified in `docs/vv/stage14-preregistration.md` (not its band,
+- **Amends:** the reference values ratified in `docs/vv/stage14-preregistration.md` (not its band,
   gated quantity or kinematics), and the reason that ADR-026 gives for its airfoil demonstration. Neither text
   is edited; a dated note points here.
 

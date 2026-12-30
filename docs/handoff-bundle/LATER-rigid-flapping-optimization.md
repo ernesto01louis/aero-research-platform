@@ -30,6 +30,9 @@
 > 1. the pre-registration ADR (D1 below);
 > 2. the compute-campaign ADR (D2), which fixes the budget tier.
 
+> **Erratum (2026-12-30, ADR-055).** The misses of 45.7, 38 and 64 % below come from a reference on twice our scale, and the
+> wake-capture explanation is withdrawn. Set the claim bound from the new runs, not from these numbers.
+
 ## BEFORE YOU START — READ
 
 - `CLAUDE.md`, now with Invariant 13 and the release-tag rule; `.aero-stage` (set it to NN in

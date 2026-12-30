@@ -4,6 +4,16 @@
 (sinusoidal translation + sinusoidal pitch), validated against the robotic-wing (Robofly)
 experiment. **Tier:** flapping flagship (Stage 14; `.claude/rules/flapping-validation-ladder.md`).
 
+> ⚠️ **CORRECTION (2026-12-30, Stage 24; ADR-055) — the values below are on twice our scale.** The paper's plotted
+> curves follow the normalization that it defines and that we use. The averages printed in its text are 2.0 times the means of
+> those curves, for all six experimental values. So "CONFIRMED — reproduced exactly" and "compare 1:1" below are wrong
+> for the printed averages.
+>
+> - The means of the plotted experimental curves are **0.432** (symmetrical), **0.466** (advanced) and **0.190**
+>   (delayed), see `plotted_means.csv`.
+> - `mean_coefficients.csv` keeps the old values, and the gate scores against them, until the pull request that
+>   implements ADR-055 is merged. The text below is unchanged.
+
 ## Source
 
 Wang, Z. Jane; Birch, James M.; Dickinson, Michael H. (2004), "Unsteady forces and flows in

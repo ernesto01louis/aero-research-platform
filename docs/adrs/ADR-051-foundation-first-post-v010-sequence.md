@@ -87,6 +87,9 @@ tolerance was ever relaxed, and none may be.
   wake-capture dissipation is the leading hypothesis. It is untested: the body-fitted (morph)
   alternative fails at the ±1.4c stroke amplitude, so the two meshes cannot be compared directly
   there (Stage-14 handoff §6).
+  - **Erratum (2026-12-30, ADR-055):** the reference was on twice our scale. On equal scale the same results are 8 % high, 24 %
+    high and 28 % low, and the wake-capture hypothesis is withdrawn. So the flapping part of Stage 26 (table below) no longer has
+    that hypothesis to test. What remains is new runs, a grid and time-step study, and the advanced wing's curve.
 - **Airfoil (Stages 15–17):** the forward model has no experiment anchor.
 
 An optimizer run over a forward model with a 45.7 % systematic miss can claim a delta at most, and

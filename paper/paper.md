@@ -137,7 +137,8 @@ a published result crate.
 Each row has qualifications:
 - **Stage 14.** The ordering is the rotation-timing lift signature of @dickinson1999. The
   advanced- and delayed-rotation mean lifts miss experiment by 38 % and 64 %.
-  Overset wake-capture dissipation is the leading hypothesis for the shortfall.
+  These errors are measured against averages that the source prints at twice the scale of its own plotted curves, so they
+  overstate the shortfall. The earlier explanation, overset wake-capture dissipation, is withdrawn (ADR-055).
 - **Stage 17, the proposals.** They came from smoke-tier, in-loop retrained ensembles; every
   proposal was CFD-verified, and the validated surrogate certificate is a separate fit.
 - **Stage 17, the optimum.** It exceeds the training corpus's best design by 0.035, far inside
