@@ -5,6 +5,18 @@ h0/c = 0.175, Strouhal St = 2 f h0 / U, Re ≈ 1e4 (laminar 2-D solve).
 **Tier:** unsteady machinery (Stage-11 moving-body validation → **Stage-13** transition +
 unsteady-airfoil validation is its proper ladder home).
 
+> ⚠️ **CORRECTION (2026-12-29, Stage 24; ADR-054) — the values below were read from the wrong
+> axis.** Fig 2.9 plots C_T against the **reduced frequency k_G** at one constant St of 0.19 (§2.2.3), not
+> against St. So all three rows of `thrust.csv` are wrong, and so is the Stage-12 "CORRECTION" further down,
+> including its conclusion that the solver over-predicts.
+>
+> - The matching data is **Fig 6.7** (p. 154): the rigid NACA 0012, 2-D, Re 10 000, h = 0.175, against St. It
+>   gives C_T of about **0.17, 0.42 and 0.86** at St 0.2, 0.3 and 0.4 (`fig67_digitization.csv`).
+> - The crossover at St ≈ 0.17 belongs to the teardrop foil of chapter 5, not to this airfoil.
+> - The normalization section below is still right.
+> - `thrust.csv` keeps the old values, and the gate scores against them, until the pull request that
+>   implements ADR-054 is merged. The text below is unchanged.
+
 ## Source
 
 Heathcote, S. & Gursul, I. (2007), "Flexible Flapping Airfoil Propulsion at Low Reynolds

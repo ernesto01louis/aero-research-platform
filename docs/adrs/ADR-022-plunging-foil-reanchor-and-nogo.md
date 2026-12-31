@@ -1,6 +1,13 @@
 # ADR-022 — Plunging-foil re-anchor: over-prediction resolved as a documented 2-D-vs-3-D NO-GO
 
 - **Status:** accepted
+  - **Erratum 2026-12-29 (Stage 24):** the "corrected HG ref" values below (0.20, 0.22, 0.30) were read
+    from the wrong axis: Fig 2.9 plots thrust against reduced frequency at one constant St. The matching 2-D
+    data (Fig 6.7) is about 0.17, 0.42 and 0.86 at St 0.2, 0.3 and 0.4, a curve as steep as our solve. So the
+    finding "slope far too steep", the anchor errors, the root cause "2-D against 3-D" and the reason for
+    cutting the grid study have no support. Unchanged: the solver's own numbers, the 15 % tolerance and
+    the small effect of the transition model. **ADR-054** (accepted 2026-12-29) replaces the reference and
+    amends this ADR. The decision text is not edited.
 - **Date:** 2026-07-06
 - **Deciders:** Operator (Louis Ernesto Schulte Moredo); Claude Code agent (Stage 13)
 - **Stage:** 13

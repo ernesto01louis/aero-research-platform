@@ -27,6 +27,10 @@ next_stage_name: "Stage 12 — Verification & UQ Core"
 > verify/re-anchor in Stage 12). The **NACA-0012** transient-mean stays a documented **NO-GO**.
 > Operator approved tagging `v0.0.11` on this basis (mirrors v0.0.10, tagged with a NO-GO +
 > CONCERN). See §3/§7/§10.
+>
+> **Note (2026-12-29, Stage 24).** This stage was right to suspect the reference. Its 0.21 at St 0.4 was
+> wrong, and so was the value that Stage 12 put in its place. The matching data (thesis Fig 6.7) is about
+> 0.86, against C_T ≈ 0.96 here. See ADR-054.
 
 ## 0. Headline
 
