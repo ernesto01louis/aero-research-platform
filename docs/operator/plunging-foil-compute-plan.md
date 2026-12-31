@@ -51,7 +51,8 @@ The third pull request contains:
 
 ## Block A: grid and time-step study, about 19 to 25 h
 
-On `aero-dev`, five single-core solves side by side, 12 cycles each. Limit per run: 36 h.
+On `aero-dev`, five single-core solves side by side, 12 cycles each. Limit per run: 48 h (36 h until
+2026-12-31, see "Changed on 2026-12-31" below).
 
 | Mesh | Cells | Wall cell (chords) | Cost per run |
 |---|---|---|---|
@@ -71,6 +72,29 @@ On `aero-dev`, five single-core solves side by side, 12 cycles each. Limit per r
   much of the difference comes from the time step alone.
 - **Known risk:** in Stage 13 a much finer wall mesh (0.0005) crashed at the start. The fine mesh here is far
   from that. All first runs are checked after one hour.
+
+### Changed on 2026-12-31, while block A runs: 48 h per run instead of 36 h
+
+The operator raised the limit, first for one run ("yes, let that foil run go up to 48 hours"), then for the others
+("I'm fine with them having a higher limit"). The limit only stops a solve that hangs. It enters no result, so the
+meshes, the 12 cycles and the rule for block B stay as approved.
+
+**Why the fine runs take longer than planned:** the plan assumed 1.5 times the steps of the present mesh. The time step
+shrinks with the square of the cell size here, so it is about 2.3 times.
+
+| Fine run | Planned | Projected on 2026-12-31, 09:33 UTC | Limit in force |
+|---|---|---|---|
+| St 0.2, transition model | 18.5 h | 37.4 h | 48 h, since 09:27 UTC |
+| St 0.2, laminar | 16.7 h | 33.7 h | 48 h, since 09:34 UTC |
+| St 0.3, transition model | 15.1 h | 29.9 h | 36 h, enough |
+| St 0.3, laminar | 13.0 h | 27.1 h | 36 h, enough |
+
+- **No solve was interrupted or restarted.** For the two St 0.2 runs, only the local process that waits for the solve was
+  replaced. The new one first checked that the case files, the launch command and the container check at launch are
+  those of the study point.
+- **Both records and both MLflow runs carry a note** about the changed limit (`foil_study_time_limit_note`).
+- **Block A therefore takes about 38 h, not 19 to 25 h.** That is over 30 h, so block B waits for the operator in any
+  case.
 
 ### The rule for block B, fixed before any run
 
@@ -141,7 +165,8 @@ Through `aero vv run --case <name>`, all five side by side on `aero-dev`, each f
 - They use the pace of wave 2, with five solves side by side. St 0.4 alone runs about a quarter faster, hence the
   range.
 - The fine mesh is estimated at 3.4 times the cost (2.25 times the cells, 1.5 times the steps). Only one old
-  pair of runs supports the assumption that time per step grows with the cell count.
+  pair of runs supports the assumption that time per step grows with the cell count. **Wrong on the steps:** they grow
+  2.3 times, not 1.5 times (see "Changed on 2026-12-31").
 - Solving one case on several cores is possible since Stage 19, but the single-solver path does not
   support it. Stage 20 measured only 2.2 times the speed on 6 cores, so side-by-side runs use the machine
   better.

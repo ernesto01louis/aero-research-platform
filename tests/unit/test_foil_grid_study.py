@@ -305,7 +305,7 @@ def test_run_records_where_the_forces_are(cluster: Any) -> None:
     assert (record["grid"], record["n_cells"]) == ("fine", 94_500)
     assert cluster.metrics["thrust_coefficient_cycles_9_to_12"] == pytest.approx(0.131, rel=1e-3)
     assert cluster.tags == {"foil_study_grid": "fine"}
-    assert cluster.runner["executor"].long_timeout_s == 36 * 3600
+    assert cluster.runner["executor"].long_timeout_s == 48 * 3600
 
 
 def test_a_finished_point_is_not_run_again_and_a_failed_one_leaves_no_record(cluster: Any) -> None:

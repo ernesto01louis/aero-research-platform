@@ -251,7 +251,9 @@ def test_a_run_from_a_pull_request_or_a_dirty_tree_does_not_count() -> None:
 
 
 def test_a_case_whose_runs_all_do_not_count_is_missing_and_says_so() -> None:
-    rule = CountingRule(main_commits=frozenset({ON_MAIN}), main_ref="origin/main at a")
+    rule = CountingRule(
+        main_commits=frozenset({ON_MAIN}), main_ref="origin/main at a", require_v1=False
+    )
     rows = rep.collect_latest(FakeClient([_at("pr", 2, "b" * 40)]), "1", CASES, rule)
     row = _row(rows, "turek_hron_cfd2")
     assert (row.status, row.run_id, row.passed_over) == ("missing", "", 1)
@@ -280,8 +282,19 @@ def test_one_v1_scheme_is_not_enough() -> None:
     assert _cfd2([half], require_v1=True).status == "missing"
 
 
-def test_a_failed_solve_shows_its_reason() -> None:
+def test_the_rule_asks_for_the_v1_schemes_unless_told_otherwise() -> None:
+    """Operator decision D1: on by default since the registry was re-run (Stage 24)."""
     rule = CountingRule(main_commits=frozenset({ON_MAIN}), main_ref="origin/main at a")
+    runs = [_at("v1", 1, ON_MAIN, **V1_TAGS), _at("older", 2, ON_MAIN)]
+    rows = rep.collect_latest(FakeClient(runs), "1", CASES, rule)
+    assert _row(rows, "turek_hron_cfd2").run_id == "v1"
+    assert "carries both v1 provenance schemes" in render_latest(rows, rule)
+
+
+def test_a_failed_solve_shows_its_reason() -> None:
+    rule = CountingRule(
+        main_commits=frozenset({ON_MAIN}), main_ref="origin/main at a", require_v1=False
+    )
     failed = _at("f", 1, ON_MAIN, "fail", vv_failure="not-converged")
     rows = rep.collect_latest(FakeClient([failed]), "1", CASES, rule)
     assert _row(rows, "turek_hron_cfd2").failure == "not-converged"
@@ -320,16 +333,24 @@ def test_main_history_reads_main_only_and_refuses_a_shallow_clone(tmp_path: Path
 
 
 @pytest.fixture
-def cli(monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
-    import aero.cli as aero_cli
-    from typer.testing import CliRunner
-
+def cli_client() -> FakeClient:
     client = FakeClient(
         [
             run("cfd2", "turek_hron_cfd2", t=1),
             run("fp", "flat_plate_te", t=9, status="fail", cf_error=0.126),
         ]
     )
+    for r in client.runs:
+        r.tags.update(V1_TAGS)
+    return client
+
+
+@pytest.fixture
+def cli(monkeypatch: pytest.MonkeyPatch, cli_client: FakeClient):  # type: ignore[no-untyped-def]
+    import aero.cli as aero_cli
+    from typer.testing import CliRunner
+
+    client = cli_client
     monkeypatch.setattr(aero_cli, "_vv_report_client", lambda: (client, "aero-provenance"))
     rule = every_commit(client)
     monkeypatch.setattr(
@@ -349,6 +370,18 @@ def test_cli_latest_json_is_an_array_of_typed_rows(cli) -> None:  # type: ignore
     assert by_case["flat_plate_te"]["metric_errors"] == {"cf": pytest.approx(0.126)}
     assert by_case["turek_hron_cfd2"]["run_id"] == "cfd2"
     assert {"case", "status", "metric_errors", "stack", "disposition", "run_id"} <= set(rows[0])
+
+
+def test_cli_latest_counts_only_v1_runs_by_default(cli, cli_client: FakeClient) -> None:  # type: ignore[no-untyped-def]
+    newer = run("old-terms", "turek_hron_cfd2", t=5)
+    newer.tags["git_sha"] = cli_client.runs[0].tags["git_sha"]
+    cli_client.runs.append(newer)
+
+    def cfd2(*args: str) -> str:
+        rows = json.loads(cli("--latest", "--json", *args).output)
+        return next(r["run_id"] for r in rows if r["case"] == "turek_hron_cfd2")
+
+    assert (cfd2(), cfd2("--require-v1"), cfd2("--no-require-v1")) == ("cfd2", "cfd2", "old-terms")
 
 
 def test_cli_latest_text_and_html(cli, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]

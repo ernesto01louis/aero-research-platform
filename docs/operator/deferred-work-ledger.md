@@ -260,6 +260,8 @@ explicitly-deferred remainders, each with its unblocking condition:
   (run 39105845993). Stage 23's first PR validates the input as one string; the job is expected
   to fail honestly again on `plunging_airfoil_hg2007`'s 14 400 s ceiling, with the cylinder
   measured (operator, 2026-10-21: keep both default cases).
+  **CLOSED in Stage 24 (`ffc860f`, #92):** the weekly job keeps only the lock-in cylinder. The foils run under their own
+  compute plan.
 - **Stage 18–20 records are not crated at v0.1.0** (O-22). A later ADR can crate them additively.
 
 ## Stage 21 (release) — OUT list and findings
@@ -342,11 +344,11 @@ visible; it fixes none of the physics or solver problems.
 - [ ] **`OneraM6.evaluate()` always raises**: the eta = 0.44 chordwise Cp slice on the 3D wing
   surface is unimplemented (`aero/vv/transonic/onera_m6.py`). The case cannot pass or fail on a
   real comparison until it exists. SU2 stack, frozen-optional.
-- [ ] **A failed solve logs nothing to MLflow.** `BenchmarkRunner._drive` raises before `_log`, so
-  the report cannot show a crash: the case keeps its last logged status (or `missing`). Decide in
-  Stage 24 whether a failed solve becomes a logged `fail` with the error as an artifact.
-- [ ] **`bump_2d` has no single-grid V&V test** (`tests/vv/test_tmr_bump_2d.py` holds only the GCI
-  sweep), so it has 369 `-sweep` runs and no gated run. Stage 24.
+- [x] **A failed solve logs nothing to MLflow.** `BenchmarkRunner._drive` raised before `_log`, so
+  the report could not show a crash. **CLOSED in Stage 24 (`ffc860f`, #92):** it is logged as `fail` with a reason
+  and no measured value.
+- [x] **`bump_2d` has no gated run,** only 369 `-sweep` runs. **CLOSED in Stage 24:** it ran through `aero vv run`
+  (`92b434e7…`, `fail`). It still has no single-grid V&V test in CI.
 - [ ] **The bump GCI sweep XPASSed** on the 2026-10-15 nightly (`xfail(strict=False)`). Whether its
   documented convergence concern still holds is Stage 25's question; the marker was not touched.
 - [ ] **`vv-scale-resolving` names two test files that never existed**
@@ -358,7 +360,7 @@ visible; it fixes none of the physics or solver problems.
   per case, across remotes.
 - [ ] **`vv-smoke` floods the V&V experiment** (four runs per push; 18 in one day). The report no
   longer has a window, but the history listing and the MLflow UI do. Consider a separate smoke
-  experiment or tag in Stage 24.
+  experiment or tag. Not taken up in Stage 24.
 
 ## Stage 23 (provenance you can trust) — findings carried forward
 
@@ -429,8 +431,30 @@ visible; it fixes none of the physics or solver problems.
 
 ## Stage 24 (run the registry) — findings carried forward
 
-- [ ] **The plunging-foil reference** (ADR-054, accepted 2026-12-29): wrong axis. Still to do: merge the new
-  `thrust.csv`, new runs of all five cases, a grid and time-step study.
+- [ ] **GPU support** (the operator's wish, 2026-12-31: "in the future someday"). No stage owns it yet.
+  - **Today:** the OpenFOAM container has no GPU solver, so no case of the active stack can use one. PyFR, NekRS and
+    JAX-Fluids can, but they are frozen (ADR-013), and so is the surrogate training that would gain from it.
+  - **When it pays:** on 3-D cases with millions of cells. The present cases have fewer than 100 000 cells and run on one
+    core each; copying the matrices to a card would eat the gain.
+  - **Two routes:** (a) a second OpenFOAM container with a GPU solver for the pressure equation (PETSc or AmgX); (b) thaw the
+    PyFR stack, which runs on the GPU throughout.
+  - **Before either:** an ADR; one of our own cases timed on card and CPU; a check that single precision is good enough if the card is a
+    consumer one, because those are slow in double precision. A new container is a new digest, so every case that uses it is
+    validated again.
+  - **Trigger:** the operator's own card is back and runs reliably, and the first 3-D case is planned.
+- [ ] **The registered NACA 0012 case is not NASA's airfoil** (2026-12-31). NASA closes the section to a sharp trailing edge
+  (the 12 % formula up to x = 1.00893, scaled back) and puts the boundary at about 500 chords. Ours has a blunt edge of
+  0.00252 chords and 100 chords. Owner: **Stage 25**, which also decides `cd.csv` (0.00812 is NASA's value for another
+  turbulence model; ours has 0.00809).
+- [ ] **A steady solve that stops at its iteration limit is scored like a converged one,** and nothing records it (`bump_2d`,
+  2026-12-26). Owner: **Stage 25**.
+- [ ] **`turek_hron_cfd3` runs without the 2 wall layers of its July pass** (2026-12-26). 396 cells move the lift amplitude by
+  30 %, so it needs a mesh study before a pass counts. Stage 25 or 26.
+- [ ] **A cancelled CI job leaves its solver running** on aero-build, although `AERO_RUN_LONG_REAP=1` is set (2026-12-26). The cause is
+  not investigated.
+- [ ] **`turek_hron_fsi3` took 32.0 h instead of 20.3 h** (2026-12-28), with the same result. Not explained.
+- [ ] **The plunging-foil reference** (ADR-054, accepted 2026-12-29): wrong axis. **Merged in #94.** Still to do: finish the grid
+  and time-step study (running since 2026-12-31), then the registered runs of all five cases, which wait for the operator.
 - [ ] **Check every other digitized reference against its figure**, axis labels first. Two wrong readings of
   one reference went unnoticed for almost six months.
 - [ ] **A run does not record which reference it was scored against.** `config_hash` hashes the case only, and
@@ -444,14 +468,14 @@ visible; it fixes none of the physics or solver problems.
 - [ ] **`refined()` of the other cases** may leave graded first cells at their size, as the plunging foil's did
   until `stage-24-foil-study`. Check each before trusting its mesh sweep.
 - [ ] **The flapping-wing reference is on twice our scale** (2026-12-30): the averages printed by Wang, Birch and
-  Dickinson (2004) are 2.0 times the means of their own plotted curves. ADR-055 is accepted; its own pull request
-  brings the new values and the errata (Stage-24 handoff §6a). Still to do: new runs, a grid and time-step study.
+  Dickinson (2004) are 2.0 times the means of their own plotted curves. ADR-055 is accepted and **merged in #96.** Still to do: the grid and
+  time-step study and the new runs, both in `docs/operator/flapping-wing-compute-plan.md` (approved 2026-12-31).
 - [ ] **`flapping_motion_table` writes time with 8 significant digits** (2026-12-30). From t = 100 on this very likely
-  causes the force spikes that make the wings "not converged". Fixed on the same branch; a short run across
-  t = 100 has to confirm it.
+  causes the force spikes that make the wings "not converged". Fixed in #96. The first runs of the wing study cross t = 100
+  and will confirm it or not.
 - [ ] **Three loaders average samples instead of time** (`_load_flapping`, `_load_moving`, `_load_transient`;
   2026-12-30). With a varying time step the mean is biased: 0.54 instead of 0.47 for the standard wing, and
-  0.003 % for the only scored case (`turek_hron_cfd3`). The same branch fixes `_load_flapping`; the other two are open.
+  0.003 % for the only scored case (`turek_hron_cfd3`). `_load_flapping` is fixed (#96); the other two are open.
 
 ## What a CFD specialist would probe — carried from the Stage-23 re-evaluation (2026-10-24)
 

@@ -7,6 +7,11 @@
 <https://tmbwg.github.io/turbmodels/naca0012_val.html>
 (model pages `naca0012_val_sa.html`, `naca0012_val_sst.html`).
 
+**Geometry (added 2026-12-31, from `naca0012_val.html`):** NASA alters the section slightly so that it closes with a
+**sharp** trailing edge. The exact formula is used up to x = 1.008930411365 and scaled back to chord 1, which gives a
+thickness of about 11.894 %. The outer boundary is almost 500 chords away. The registered case differs in both: a blunt edge of
+0.00252 chords and a boundary at 100 chords. Stage 25 owns the correction.
+
 ## `cd.csv` — total drag coefficient
 
 Columns: `aoa_deg`, `cd`. Stage 05 verifies AoA = 0 deg only. Current value:

@@ -53,6 +53,17 @@ held fixed, base drag additive). NACA 0012 stays xfail with an evidence-based
 reason; resolution is deferred to a rethink (transient + time-average, a sharp-TE
 TE-region remesh, or an SU2 cross-check).
 
+> **Erratum (2026-12-31, Stage 24).** Two statements above do not hold. The rejection of the blunt trailing edge does.
+>
+> - **"~83 stable iterations":** the registry run of 2026-12-26 (`fddf754bae8c4ad3a91725377b8a4aba`) was never stable. Its Ux
+>   residual rises from iteration 5 on, and at iteration 40 the forces are already unphysical. So the blow-up is no
+>   evidence for a shedding wake. The cause of the divergence is open.
+> - **The blunt edge could not have matched the reference anyway.** NASA's airfoil for this case closes to a **sharp**
+>   trailing edge: the 12 % formula up to x = 1.008930411365, scaled back to chord 1
+>   (`naca0012_val.html` in `TMBWG/turbmodels`, read 2026-12-31). Its outer boundary is about 500 chords away, ours 100.
+>
+> Stage 25 owns the case (`docs/handoff-bundle/STAGE-25-foundation-turbulent-canonical-cases.md`).
+
 **Three forward-regime canonical cases were ADDED and are GREEN:**
 
 | Case | Regime | Reference | Result |

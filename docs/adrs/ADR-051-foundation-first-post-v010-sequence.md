@@ -76,6 +76,9 @@ A green job that skips on a solver failure is the pattern H-19 removed from `vv-
 - **NACA 0012 verification:** a documented NO-GO since Stage 10 (ADR-017: the blunt-TE remedy is
   not steady-convergeable).
 - **2D bump:** a documented CONCERN since Stage 10 (a pressure-residual plateau near 3e-4).
+- **Erratum (2026-12-31, Stage 24):** all three run another case than NASA's. The flat plate has half the Reynolds number
+  (that is the 12.6 %, not a "correlation spread"). The bump has a solid floor where NASA has symmetry planes. The NACA 0012 has a
+  blunt trailing edge where NASA's is sharp. Evidence: Stage-24 handoff §6a. Stage 25 corrects them.
 
 The mission's publication bar (`00-MISSION-AND-SCOPE.md` §5) requires these cases to pass. No
 tolerance was ever relaxed, and none may be.

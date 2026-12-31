@@ -1,30 +1,33 @@
 ---
 stage: 24
 stage_name: "Stage 24 — Foundation III: Run the Registry"
-status: partial
+status: complete
 date_started: 2026-12-26
-date_completed: 2026-12-26
-session_duration_hours: 1
+date_completed: 2026-12-31
+session_duration_hours: 4
 claude_code_version: "2.1.150 (Claude Code)"
 model: "claude-opus-5-6"
 git_sha_start: e49a52fe20cd87f6c57decd4ec93dbbeefc3a6c1
-git_sha_end: e49a52fe20cd87f6c57decd4ec93dbbeefc3a6c1
+git_sha_end: 4ffb45b64102e7ca85a27e5e369a96c3cca91072
 stage_tag: v0.1.3
 next_stage: 25
 next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 ---
 
-# Stage 24 — Foundation III: Run the Registry — IN PROGRESS
+# Stage 24 — Foundation III: Run the Registry — COMPLETE (v0.1.3 not tagged yet)
 
-> **Stage 24 is open and `partial`.** The compute plan is approved, both preparatory pull requests are
-> merged (#90, #92). All 19 cases have run: 7 pass, 12 fail, each with a first diagnosis (§6a).
+> **Stage 24 is `complete`: GO.** All 19 cases that can run have run once through the registry path, under both v1
+> schemes, and were read back: **7 pass, 12 fail**, each failure with a first diagnosis (§6a). `git_sha_end` is the last code
+> commit of the release pull request (`4ffb45b`). The operator still merges it, cuts the tag and publishes the Release.
 >
-> - **The prompt of record** is `docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`.
-> - **The compute plan** is `docs/operator/stage-24-compute-plan.md`, approved by the operator on
->   2026-12-26 as written, before any run. It corrects three statements of the prompt (§3).
-> - **The V&V gate is RED at stage open** (openfoam: 7 pass, 4 fail, 9 missing).
-> - No tolerance moves. No case becomes `pass` without a passing run. Stage 20 stays closed. PR #21 is
->   left alone.
+> - **The V&V gate stays RED** (openfoam: 7 pass, 12 fail, 2 deferred). That is this stage's result, not a gap in it.
+> - **The main finding:** most of the misses come from our own set-up or reference, not from the solver. Two references were misread
+>   (ADR-054, ADR-055), and all three turbulent NASA cases are set up differently from NASA's.
+> - **Two mesh studies are not finished** (§7). They were approved separately, do not belong to this stage's exit, and report into
+>   the Stage-25 handoff.
+> - No tolerance moved. No case became `pass` without a passing run. Stage 20 stays closed. PR #21 is left alone.
+> - Prompt of record: `docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`. Compute plan:
+>   `docs/operator/stage-24-compute-plan.md`, approved 2026-12-26 before any run.
 
 ## 1. Deliverables status
 
@@ -34,8 +37,8 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 | 2 | The compute plan, approved before the first run | ✅ | approved 2026-12-26 (§2) |
 | 3 | Every active-stack case runs once through the registry path, and is read back | ✅ | 19 of 19, all read back: 7 pass, 12 fail |
 | 4 | The triage, one row per case | ✅ | §6a, all three waves |
-| 5 | The gate change (D1, D5) | ⚠️ | D5 is on; D1 is built (`--require-v1`) and becomes the default after wave 3 |
-| 6 | The close: `v0.1.3` | ❌ | — |
+| 5 | The gate change (D1, D5) | ✅ | D5 since #92; D1 (`--require-v1`) is the default since 2026-12-31 |
+| 6 | The close: `v0.1.3` | ⚠️ | prepared: version, CHANGELOG, release notes, Stage-25 prompt. Merge, tag and Release are the operator's |
 
 (✅ = done, ⚠️ = partial, ❌ = not done / blocked)
 
@@ -52,6 +55,10 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 pass, 4 fail and 9 missing. No physics changed. Four cases have only runs from branches, so they read
 `missing` until the waves re-run them: `t3a_flat_plate_transition`, `turek_hron_cfd3` and the two `st03`
 foils. The rigid foil moved from `missing` to `deferred`.
+
+**The gate at the close (2026-12-31, `main` at `6f4df1c`):** 7 pass, 12 fail, 4 frozen, 2 deferred. Switching D1 on changed no row.
+`scripts/vv_report_crosscheck.py` read all 3368 runs of the experiment on its own route and agrees for all 25 cases, with and without
+the scheme condition. Five rows are newer than §6a because CI repeats those cases, with the same verdicts.
 
 ## 2. Decisions made
 
@@ -73,6 +80,8 @@ reference moves to thesis Fig 6.7, the 15 % tolerance stays, and only new runs c
 **Merges, approved by the operator on 2026-12-29** ("open the pull requests once the wings are done", "merge
 the pull requests once their checks pass"): the pull requests of `stage-24-wave-results`,
 `stage-24-foil-reference` and `stage-24-foil-study`, in this order. Tags and releases are not included.
+All are merged since 2026-12-31: #93 (wave results), #94 (foil reference), #95 (foil study), #96 (wing reference,
+ADR-055) and #97 (wing study), the last two on approvals of their own.
 
 ## 3. Deviations from the stage plan
 
@@ -84,6 +93,10 @@ as written:
 - "The CLI's executor ceiling is 30 min" for `turek_hron_fsi3`: a coupled case brings its own ceiling
   (48 h).
 - "They log to the same experiment (`ci_event` tag)": no such tag exists, so D5 checks the commit.
+
+**One change to an approved plan:** the plunging-foil runs may take 48 h each instead of 36 h (operator, 2026-12-31,
+while block A was running). The limit enters no result. Reason and affected runs:
+`docs/operator/plunging-foil-compute-plan.md`, "Changed on 2026-12-31".
 
 ## 4. Environment / dependency / schema changes
 
@@ -181,11 +194,15 @@ The first eight ran one after another on aero-build, the last two side by side o
   airfoil at zero incidence). The continuity error jumps from 8e-6 to 1.7e-2 between iterations 54 and 60.
 - **Correction to ADR-017:** it reports "~83 stable iterations" and reads the blow-up as the shedding
   wake of a blunt base. This run was never stable, so that reading has no support here.
-- **Ranked causes, none tested:** (1) an impulsive start with second-order momentum convection, SIMPLEC
+- **Found at the close (2026-12-31): the case is not NASA's.** NASA's airfoil closes to a sharp trailing edge
+  (`naca0012_val.html`), ours has a blunt one of 0.00252 chords. NASA's boundary is about 500 chords away, ours 100. Our cells
+  along the surface are 0.0043 chords long, also at the nose; NASA's finest families have 0.0000125 there. So even a stable run could not have
+  reproduced the reference. Details and the suggested route: the Stage-25 prompt.
+- **Ranked causes of the divergence, none tested:** (1) an impulsive start with second-order momentum convection, SIMPLEC
   and U relaxation 0.7; (2) the cells at the blunt trailing edge (`trailing_edge_thickness` 0.0025, 8
   cells) with a first cell of 2e-6; (3) a truly unsteady wake, once the first two are out of the way.
-- **For Stage 25:** start from a first-order or potential-flow field with lower relaxation, and log the
-  mesh quality first.
+- **For Stage 25:** NASA's sharp airfoil first (an operator decision). Then a first-order or potential-flow start with lower
+  relaxation, and the mesh quality logged before the solve.
 
 ### `turek_hron_cfd3`: the registered case has no wall layers, the July pass had them
 
@@ -333,13 +350,13 @@ The first eight ran one after another on aero-build, the last two side by side o
 
 ## 7. Open items for the next stage (and beyond)
 
-- **The flapping wings:** three separate defects (§6a). ADR-055 is accepted, and its pull request (branch
-  `stage-24-wbd-reference`) fixes them. The new runs need an approved compute plan.
-- **ADR-054 is accepted (2026-12-29); its change waits for a merge.** Branch `stage-24-foil-reference` holds
-  the new plunging-foil values and the check of clause D5. The pull request opens when the wings are done.
+- **The flapping wings:** three separate defects (§6a). ADR-055 is accepted and merged (#96). The new runs
+  follow `docs/operator/flapping-wing-compute-plan.md`, **approved by the operator on 2026-12-31 as written**, and
+  start by themselves once at most one foil run is left.
+- **ADR-054 is accepted (2026-12-29) and merged (#94):** the new plunging-foil values and the check of clause D5.
   The new runs, the grid study and the longer run at St 0.4 are in
-  `docs/operator/plunging-foil-compute-plan.md`, **approved by the operator on 2026-12-29 as written**. The runs
-  start after the wings and three merges: this branch, `stage-24-foil-reference` and `stage-24-foil-study`.
+  `docs/operator/plunging-foil-compute-plan.md`, **approved by the operator on 2026-12-29 as written**. Block
+  A (the grid study) runs since 2026-12-31, 02:15 UTC. Its results go into the Stage-25 handoff.
 - **Operator:**
   - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
     settings, reconnect, switch the repository back on);
@@ -350,27 +367,37 @@ The first eight ran one after another on aero-build, the last two side by side o
   disabled old account can be deleted once nothing has missed it.
 - **orjson and pillow** each carry an advisory with no fixed release. The diskcache waiver is due for
   review by 2027-01-31, and a unit test fails after that date.
-- **Next stage's prompt:** `docs/handoff-bundle/STAGE-25-*.md`, to be written before this stage closes.
+- **The surrogate certificate lapses on 2027-01-20** (D6). The `dataset_hash` ADR comes before any renewal.
+- **Next stage's prompt:** `docs/handoff-bundle/STAGE-25-foundation-turbulent-canonical-cases.md`. It also says how to look after the
+  two studies that are still running.
 
 ## 8. Pointers for the next session
 
-- **Read first:** this file, the compute plan, then ADR-051 row 24, ADR-052 and ADR-053.
-- **Run first:** `aero vv report --latest`, and `scripts/run_long.sh list root@aero-dev` (and
-  `root@aero-build`) to see whether a wave is running.
+- **Read first:** this file, then the Stage-25 prompt, then ADR-051 rows 25 and 26.
+- **Do not re-read:** the wave-by-wave history. §6a holds every result and diagnosis.
+- **Run first:** `aero vv report --latest`; `systemctl list-units 'aero-*'` on the Proxmox host, and
+  `scripts/run_long.sh list root@aero-dev`, to see which study runs are still going.
 
 ## 9. Artifacts produced
 
 - `docs/operator/stage-24-compute-plan.md`.
 - `docs/operator/plunging-foil-compute-plan.md` (approved 2026-12-29).
+- `docs/operator/flapping-wing-compute-plan.md` (approved 2026-12-31).
 - `docs/adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md` (accepted), with
   `scripts/stage24_digitize_hg_fig67.py` and
   `data/references/unsteady/plunging_airfoil_hg2007/fig67_digitization.csv`.
+- `docs/adrs/ADR-055-flapping-wing-reference-on-the-plotted-scale.md` (accepted), with `scripts/stage24_digitize_wbd_figs.py`,
+  `data/references/flapping/wbd2004_2d_ellipse/plotted_means.csv` and `crates/ERRATA.md`.
+- `scripts/foil_grid_study.py` and `scripts/wing_grid_study.py`, the two study drivers.
+- `docs/release/RELEASE-NOTES-v0.1.3.md`, CHANGELOG `[0.1.3]`, the version bump, and the Stage-25 prompt.
 
 ## 10. Confidence / risk note
 
-- **Sure:** the wall-time estimates of the single-solver cases, which come from full or nearly full
-  recorded runs.
-- **Not sure:** `turek_hron_fsi3` has never run through `aero vv run`, and its slowdown beside other
-  solves is unknown. Its loading and scoring were rehearsed on 2026-12-26 on the
-  Stage-19 output `turek_hron_fsi3-20260727-152140`, without logging: all five quantities load and are
-  within tolerance (errors 0.9 to 4.7 %).
+- **Sure:** the 19 recorded results (each read back; two independent reads of MLflow agree); the cause at the flat plate; both
+  misread references, shown from the sources.
+- **Likely, not shown by a run:** the rounded motion table as the cause of the wings' force spikes. The first wing-study runs
+  test it. The solid floor as the cause at the bump.
+- **Open:** why the NACA 0012 solve diverges; why FSI3 took 32.0 h instead of 20.3 h; whether the present foil and wing meshes are
+  good enough.
+- **Risks:** the two narrow passes (T3A at 18.4 of 20 % and 24.4 of 25 %, the cylinder at 4.0 of 5 %) could turn with a small
+  change. A host restart ends the running studies.

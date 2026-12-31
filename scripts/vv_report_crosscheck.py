@@ -7,9 +7,10 @@
 
 READ-ONLY. It pages the WHOLE MLflow experiment with `page_token` (no per-case query, no window),
 and for every registered case keeps the newest run whose `solver_version` tag starts with one of
-its stack's prefixes and whose commit is on main (Stage 24; asked of git commit by commit, where
-the report reads main's whole history once). `--require-v1` also asks for both Stage-23 schemes. It prints that table, the census of `validation_tag` values that are not
-registered cases, and any off-stack run newer than a case's on-stack run. With `--against` it
+its stack's prefixes, whose commit is on main (Stage 24; asked of git commit by commit, where the
+report reads main's whole history once) and which carries both Stage-23 schemes (`--no-require-v1`
+lifts that, as in the report). It prints that table, the census of `validation_tag` values that are
+not registered cases, and any off-stack run newer than a case's on-stack run. With `--against` it
 compares, case for case, the status and run id the report printed; exit 1 on any mismatch.
 
 It deliberately does not import `aero.vv.report`: the point is a second, differently-shaped read.
@@ -156,7 +157,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--against", type=Path, help="`aero vv report --latest --json` output")
     ap.add_argument("--tracking-uri", default="", help="default: from conf/ (aero.cli)")
     ap.add_argument("--experiment", default="", help="default: from conf/ (aero.cli)")
-    ap.add_argument("--require-v1", action="store_true", help="count only v1-scheme runs (D1)")
+    ap.add_argument(
+        "--require-v1",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="count only v1-scheme runs (D1), as the report does",
+    )
     args = ap.parse_args(argv)
 
     from aero.vv.stacks import CASE_STACK, DEFERRED_CASES, STACKS, registered_cases

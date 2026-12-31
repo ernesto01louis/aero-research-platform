@@ -553,10 +553,13 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
     (`SolveFailedError`). A solve lost to infrastructure (`ExecResult.fault` `unreachable` or
     `vanished`) logs nothing. A loader that judges a record as unsettled raises `NotConvergedError`;
     any other exception is a defect in the code and is never recorded as a failed case.
-  - **Which runs count.** `aero vv report --latest` counts a run only if its commit is on `main`, so
-    pull-request, branch and `-dirty` runs never do. It needs the full history (`fetch-depth: 0` in
-    CI). `--require-v1` also asks for both Stage-23 schemes, and becomes the default when the stage
-    closes (D1).
+  - **Which runs count.** `aero vv report --latest` counts a run only if its commit is on `main` and it
+    carries both Stage-23 schemes, so pull-request, branch, `-dirty` and pre-Stage-23 runs never do. It
+    needs the full history (`fetch-depth: 0` in CI). `--no-require-v1` lifts the scheme condition for a
+    look back; the gate never uses it.
+  - **Check a reference before believing a miss.** Two references were misread for months (ADR-054: wrong
+    axis; ADR-055: twice our scale), and all three turbulent NASA cases are set up differently from
+    NASA's. Read the source's axis labels, definitions and boundary conditions first.
   - **Long cases:** `aero vv run --case X --host aero-dev --timeout-hours N`. A coupled case brings
     its own limit. While such a run is going, never switch branches in the checkout it was started
     from: Python imports the scoring code only when the solve ends.
@@ -588,4 +591,4 @@ Subsequent stages append topic-specific guidance here. As of Stage 01:
 
 ---
 
-*Stage 01 (2026-05-17); updated through Stage 24 (in progress, 2026-12-26) by each stage's post-stage handoff write.*
+*Stage 01 (2026-05-17); updated through Stage 24 (2026-12-31, v0.1.3) by each stage's post-stage handoff write.*

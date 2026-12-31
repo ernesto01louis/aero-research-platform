@@ -897,20 +897,22 @@ def vv_report(
         1000, "--limit", min=1, help="History listing only: list at most this many gated runs."
     ),
     require_v1: bool = typer.Option(
-        False,
+        True,
         "--require-v1/--no-require-v1",
         help=(
-            "With --latest, count only runs under both Stage-23 provenance schemes. The default "
-            "changes to on once Stage 24 has re-run the registry (operator decision D1)."
+            "With --latest, count only runs under both Stage-23 provenance schemes (the gate, "
+            "operator decision D1). --no-require-v1 also counts older runs, for a look back."
         ),
     ),
 ) -> None:
     """Report V&V status from MLflow — `--latest` is the production-gate check (ADR-005).
 
     `--latest` queries MLflow once per registered case and stack (no window), so a run of any age
-    is found (Stage 22). A run counts only if its commit is on `main` (Stage 24). Without
-    `--latest` it lists the run history, paging the whole experiment and stating its bound. The verdict is per solver stack (ADR-051 D2): a production-tagged run
-    is gated by its own stack's verdict; frozen and deferred cases never count as a pass.
+    is found (Stage 22). A run counts only if its commit is on `main` and it carries both Stage-23
+    provenance schemes (Stage 24). Without `--latest` it lists the run history, paging the whole
+    experiment and stating its bound. The verdict is per solver stack (ADR-051 D2): a
+    production-tagged run is gated by its own stack's verdict; frozen and deferred cases never
+    count as a pass.
     """
     import json as _json
 
