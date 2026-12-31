@@ -438,6 +438,20 @@ visible; it fixes none of the physics or solver problems.
 - [ ] **Stage 20's `pdf_content_sha256` no longer matches a fresh download of the thesis** (2026-12-29: one byte
   longer), so `scripts/stage20_digitize_hg_figures.py` refuses it. The page rasters are identical, and they
   are the check that works.
+- [ ] **`grid_convergence_index` calls a diverging series monotone** (2026-12-29). For 0.12, 0.13, 0.15 from
+  coarse to fine, where the steps grow, it reports `monotonic=True` and order 1.74, so `--mesh-sweep` prints
+  no warning. The plunging-foil study checks this itself. Check the sweeps already on record when fixing it.
+- [ ] **`refined()` of the other cases** may leave graded first cells at their size, as the plunging foil's did
+  until `stage-24-foil-study`. Check each before trusting its mesh sweep.
+- [ ] **The flapping-wing reference is on twice our scale** (2026-12-30): the averages printed by Wang, Birch and
+  Dickinson (2004) are 2.0 times the means of their own plotted curves. ADR-055 is accepted; its own pull request
+  brings the new values and the errata (Stage-24 handoff §6a). Still to do: new runs, a grid and time-step study.
+- [ ] **`flapping_motion_table` writes time with 8 significant digits** (2026-12-30). From t = 100 on this very likely
+  causes the force spikes that make the wings "not converged". Fixed on the same branch; a short run across
+  t = 100 has to confirm it.
+- [ ] **Three loaders average samples instead of time** (`_load_flapping`, `_load_moving`, `_load_transient`;
+  2026-12-30). With a varying time step the mean is biased: 0.54 instead of 0.47 for the standard wing, and
+  0.003 % for the only scored case (`turek_hron_cfd3`). The same branch fixes `_load_flapping`; the other two are open.
 
 ## What a CFD specialist would probe — carried from the Stage-23 re-evaluation (2026-10-24)
 
