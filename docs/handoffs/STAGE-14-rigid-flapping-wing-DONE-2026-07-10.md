@@ -22,6 +22,16 @@ next_stage_name: "Stage 15 — CFD-in-the-Loop Airfoil Shape Optimization (missi
 > root-caused NO-GO** (tolerance NOT relaxed — the Stage-13 plunging-foil discipline) with a
 > **validated rotation-timing trend** + LEV capture evidence.
 
+> **Erratum (2026-12-30, Stage 24; ADR-055).** Two statements below are wrong. The text is unchanged.
+> - **The size of the miss.** 0.86, 0.93 and 0.38 are averages that the paper prints at twice the scale of its own
+>   plotted curves, and our coefficients are on the plotted scale. Against the means of the plotted curves (0.432, 0.466 and
+>   0.190) the same July values are 8 % high, 24 % high and 28 % low, instead of 46, 38 and 64 % low. That is a comparison,
+>   not a new verdict: the NO-GO record stays until a new run replaces it.
+> - **The root cause.** "Overset wake-capture dissipation" is withdrawn. It explained a gap that is mostly the factor of two.
+>
+> The order advanced > symmetrical > delayed does not depend on the scale and stands. The advanced wing's lift
+> curve does not follow the paper's, although its mean is close.
+
 ## 0. Headline
 
 The platform gained a **rigid flapping-wing hover forward capability** on the actual mission

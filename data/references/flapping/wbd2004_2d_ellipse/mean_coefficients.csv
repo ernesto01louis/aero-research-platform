@@ -1,4 +1,4 @@
 rotation_timing,pitch_phase_deg,mean_cl_experiment,mean_cl_computation_2d,mean_cd_experiment,mean_cd_computation_2d
-delayed,-45,0.38,0.19,1.10,1.21
-symmetrical,0,0.86,0.82,1.34,1.44
-advanced,45,0.93,1.10,1.28,1.36
+delayed,-45,0.190,0.104,0.549,0.649
+symmetrical,0,0.432,0.434,0.671,0.719
+advanced,45,0.466,0.615,0.639,0.648

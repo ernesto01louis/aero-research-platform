@@ -3,6 +3,10 @@
 - **Status:** accepted (the R0 cluster probe decided the tier of record: morph eliminated on mesh
   failure, solid-body rejected on physics, **overset chosen** and validated end-to-end — see
   "Validation evidence")
+  - **Note (2026-12-30, ADR-055):** the decision for overset stands. Stage 14's later explanation of its lift miss,
+    "overset wake-capture dissipation", is withdrawn: most of that miss came from a reference on twice our
+    scale. The motion table described here also rounds its time column, which is the likely cause of force spikes
+    from t = 100 on (Stage-24 handoff §6a).
 - **Date:** 2026-07-09
 - **Deciders:** Operator (Louis Ernesto Schulte Moredo); Claude Code agent (Stage 14)
 - **Stage:** 14 (Rigid Flapping-Wing Validation)

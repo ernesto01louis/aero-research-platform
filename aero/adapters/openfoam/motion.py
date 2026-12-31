@@ -239,8 +239,11 @@ def flapping_motion_table(
     ``CofG`` (the pitch pivot) is supplied separately by the dict writers. The table starts
     at ``t=0`` with the identity transform (``e(0)=0`` => zero translation and rotation), so
     the written mesh — the ellipse built already at ``pitch_mean_deg`` — is the solve's
-    initial state. Dense sampling (default 512/cycle) bounds the linear-interpolation
-    velocity error between rows.
+    initial state. Dense sampling (default 512/cycle) bounds the interpolation velocity error
+    between rows.
+
+    Rows carry 12 significant digits. With the 8 used until 2026-12-30 the time column lost a decimal
+    at t = 100, and the uneven steps showed as noise in the wing's acceleration (ADR-055 D5).
     """
     if samples_per_cycle < 8:
         raise ValueError(f"samples_per_cycle must be >= 8, got {samples_per_cycle}")
@@ -248,7 +251,7 @@ def flapping_motion_table(
     t = np.linspace(0.0, end_time, n)
     kin = motion.kinematics.evaluate(t)
     rows = [
-        f"    ({ti:.8g} (({tx:.8g} {ty:.8g} 0) (0 0 {rz:.8g})))"
+        f"    ({ti:.12g} (({tx:.12g} {ty:.12g} 0) (0 0 {rz:.12g})))"
         for ti, tx, ty, rz in zip(kin["t"], kin["x"], kin["y"], kin["pitch_dev_deg"], strict=True)
     ]
     body = "\n".join(rows)

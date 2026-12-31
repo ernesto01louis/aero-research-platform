@@ -15,6 +15,10 @@ exist). Per the operator's mission pivot (2026-07-10) the demonstration is a **2
 optimization** (the general-ASO vision; validates cleanly; cheap steady solves) rather than the
 flapping wing (whose forward validation hit a 2-D-vs-3-D wall — Stage-14 NO-GO).
 
+> **Erratum (2026-12-30, ADR-055).** The "2-D-vs-3-D wall" is not supported. Stage 14 compared its lift with averages
+> that the paper prints at twice the scale of its own plotted curves. On equal scale the symmetrical wing was 8 % off,
+> not 46 %. The decision for the airfoil stands: it also rests on the cheap steady solves and on the general mission.
+
 ## Decisions
 
 1. **Direct-CFD Bayesian optimization.** Every proposed design is evaluated by ground-truth CFD

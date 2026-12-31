@@ -33,6 +33,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
   `first_cell_front` and `first_cell_wake`, so the `config_hash` of all five cases moves.
 - **The St 0.4 case runs 103 plunge cycles instead of 23**, so that its mean thrust can be known to 5 %.
 
+- **The flapping-wing reference was on twice our scale.** `mean_coefficients.csv` held averages that Wang, Birch and Dickinson
+  (2004) print in their text. They are 2.0 times the means of the paper's own plotted curves, which use our
+  normalization. ADR-055 (accepted 2026-12-30) replaces them with the plotted means, read by
+  `scripts/stage24_digitize_wbd_figs.py`. Stage 14's root cause, "overset wake-capture dissipation", is withdrawn.
+  Dated errata mark the statements that relied on it: ADR-024, ADR-026, ADR-051, the 0.0.14 entry below, the
+  Stage 14 handoff, the pre-registration and its crate (in files beside them), the draft paper and the
+  rigid-flapping prompt. The release notes of v0.1.0 to v0.1.2 also state the 45.7 % miss. The 25 % limit stays and no
+  recorded run changed. The three wings keep their `fail` until new runs replace them.
+- **The flapping wing's motion table carries 12 significant digits instead of 8** (ADR-055 D5). The time column lost a decimal
+  at t = 100, the likely cause of the force spikes from there on. A short run across t = 100 has to confirm it.
+- **The flapping loader averages over time, not over samples** (ADR-055 D5). The time step varies within a stroke:
+  the old mean would have reported 0.54 instead of 0.47 for the symmetrical wing.
+
 ## [0.1.2] - 2026-12-24
 
 Stage 23, the second foundation stage of ADR-051 (provenance you can trust). It changes what a
@@ -591,6 +604,9 @@ reproduced identically.
 - WBD 2004 reference data (`data/references/flapping/wbd2004_2d_ellipse/`, text-sourced).
 
 ### Changed / Findings — documented NO-GO + validated trend
+
+> **Erratum (2026-12-30, ADR-055).** The 46 % miss compares with averages printed at twice the scale of the paper's own
+> curves. On equal scale the same lift is 8 % high. The root cause given here is withdrawn. The NO-GO record stands.
 
 - The symmetrical-rotation stroke-averaged mean lift **misses the WBD experiment anchor by ~46%**
   (C̄_L 0.467 vs 0.86), outside the pre-registered ±25% band (band **not relaxed**, Hard Rule 15) —
