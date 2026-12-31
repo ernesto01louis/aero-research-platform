@@ -73,6 +73,8 @@ reference moves to thesis Fig 6.7, the 15 % tolerance stays, and only new runs c
 **Merges, approved by the operator on 2026-12-29** ("open the pull requests once the wings are done", "merge
 the pull requests once their checks pass"): the pull requests of `stage-24-wave-results`,
 `stage-24-foil-reference` and `stage-24-foil-study`, in this order. Tags and releases are not included.
+All are merged since 2026-12-31: #93 (wave results), #94 (foil reference), #95 (foil study), #96 (wing reference,
+ADR-055) and #97 (wing study), the last two on approvals of their own.
 
 ## 3. Deviations from the stage plan
 
@@ -84,6 +86,10 @@ as written:
 - "The CLI's executor ceiling is 30 min" for `turek_hron_fsi3`: a coupled case brings its own ceiling
   (48 h).
 - "They log to the same experiment (`ci_event` tag)": no such tag exists, so D5 checks the commit.
+
+**One change to an approved plan:** the plunging-foil runs may take 48 h each instead of 36 h (operator, 2026-12-31,
+while block A was running). The limit enters no result. Reason and affected runs:
+`docs/operator/plunging-foil-compute-plan.md`, "Changed on 2026-12-31".
 
 ## 4. Environment / dependency / schema changes
 
@@ -333,13 +339,13 @@ The first eight ran one after another on aero-build, the last two side by side o
 
 ## 7. Open items for the next stage (and beyond)
 
-- **The flapping wings:** three separate defects (§6a). ADR-055 is accepted, and its pull request (branch
-  `stage-24-wbd-reference`) fixes them. The new runs need an approved compute plan.
-- **ADR-054 is accepted (2026-12-29); its change waits for a merge.** Branch `stage-24-foil-reference` holds
-  the new plunging-foil values and the check of clause D5. The pull request opens when the wings are done.
+- **The flapping wings:** three separate defects (§6a). ADR-055 is accepted and merged (#96). The new runs
+  follow `docs/operator/flapping-wing-compute-plan.md`, **approved by the operator on 2026-12-31 as written**, and
+  start by themselves once at most one foil run is left.
+- **ADR-054 is accepted (2026-12-29) and merged (#94):** the new plunging-foil values and the check of clause D5.
   The new runs, the grid study and the longer run at St 0.4 are in
-  `docs/operator/plunging-foil-compute-plan.md`, **approved by the operator on 2026-12-29 as written**. The runs
-  start after the wings and three merges: this branch, `stage-24-foil-reference` and `stage-24-foil-study`.
+  `docs/operator/plunging-foil-compute-plan.md`, **approved by the operator on 2026-12-29 as written**. Block
+  A (the grid study) runs since 2026-12-31, 02:15 UTC. Its results go into the Stage-25 handoff.
 - **Operator:**
   - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
     settings, reconnect, switch the repository back on);
@@ -362,6 +368,7 @@ The first eight ran one after another on aero-build, the last two side by side o
 
 - `docs/operator/stage-24-compute-plan.md`.
 - `docs/operator/plunging-foil-compute-plan.md` (approved 2026-12-29).
+- `docs/operator/flapping-wing-compute-plan.md` (approved 2026-12-31).
 - `docs/adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md` (accepted), with
   `scripts/stage24_digitize_hg_fig67.py` and
   `data/references/unsteady/plunging_airfoil_hg2007/fig67_digitization.csv`.

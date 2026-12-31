@@ -25,6 +25,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
 - `scripts/foil_grid_study.py` runs one point of the approved grid and time-step study
   (`docs/operator/plunging-foil-compute-plan.md`) and applies its rule: the registered runs start only if
   the numerical uncertainty of the present mesh is at most 5 % in all four cases.
+- Its default limit per run is 48 h instead of 36 h (operator, 2026-12-31): the fine runs need about twice as many
+  steps as planned. The limit only stops a solve that hangs.
 
 ### Added — the flapping-wing grid study (Stage 24, not run yet)
 

@@ -357,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--grid", required=True, choices=GRIDS)
     run.add_argument("--record", required=True, type=Path)
     run.add_argument("--host", default="aero-dev")
-    run.add_argument("--timeout-hours", type=float, default=36.0)
+    run.add_argument("--timeout-hours", type=float, default=48.0)
     run.set_defaults(func=_run)
     judge = sub.add_parser("assess", help="apply the approved rule to the finished study")
     judge.add_argument("--records", required=True, type=Path)
