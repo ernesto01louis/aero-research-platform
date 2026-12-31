@@ -15,8 +15,9 @@ passes were invisible (ADR-051 §1). This module replaces the window:
 
 Since Stage 24 a run counts only if its commit is on `main` (operator decision D5): a pull request's
 test merge, a feature branch and a dirty tree are not evidence about the platform. The newest run
-that counts is the row, and the number of newer runs passed over is shown beside it. With
-`require_v1` a run must also carry both Stage-23 provenance schemes (D1).
+that counts is the row, and the number of newer runs passed over is shown beside it. A run must also
+carry both Stage-23 provenance schemes (D1, the default since the registry was re-run at Stage 24);
+`require_v1=False` lifts only that second condition.
 
 The client is a parameter (anything with mlflow's `search_runs` signature), so the logic is
 unit-tested with a fake and `import aero.vv.report` loads no mlflow.
@@ -89,7 +90,7 @@ class CountingRule(BaseModel):
 
     main_commits: frozenset[str] = Field(..., min_length=1, description="Every commit on `main`.")
     main_ref: str = Field(..., min_length=1, description="The ref they were read from, with sha.")
-    require_v1: bool = Field(default=False, description="Also require both Stage-23 schemes.")
+    require_v1: bool = Field(default=True, description="Also require both Stage-23 schemes.")
 
     def counts(self, run: Any) -> bool:
         # A `-dirty` sha is never in the set: it names no commit.

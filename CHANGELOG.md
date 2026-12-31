@@ -7,6 +7,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
+Stage 24, the third foundation stage of ADR-051 (run the registry). All 19 cases of the active stack that can run have run
+once under the provenance of v0.1.2: 7 pass, 12 fail, each failure with a first diagnosis. No tolerance moved and no
+case became `pass` without a passing run. Release notes: `docs/release/RELEASE-NOTES-v0.1.3.md`.
+
+### Changed — what counts as evidence (Stage 24)
+
+- **`aero vv report --latest` counts a run only under both Stage-23 provenance schemes** (operator decision D1). The option
+  `--require-v1` is now on by default, as it is in `scripts/vv_report_crosscheck.py`. `--no-require-v1` also counts older runs.
+  No row changed on the day of the switch, because every case had been re-run.
+
 ### Fixed — a wrong reference, found while diagnosing the plunging foils (Stage 24)
 
 - **The plunging-foil thrust reference was read from the wrong axis.** `thrust.csv` took thesis Fig 2.9 as
@@ -20,7 +32,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
   convergence check watches the lift only, and at St 0.4 the thrust keeps changing from cycle to cycle.
   `evaluate` now raises `NotConvergedError` unless the mean thrust is known to 5 % (95 % confidence).
 
-### Added — the plunging-foil grid study (Stage 24, not run yet)
+### Added — the plunging-foil grid study (Stage 24, runs since 2026-12-31)
 
 - `scripts/foil_grid_study.py` runs one point of the approved grid and time-step study
   (`docs/operator/plunging-foil-compute-plan.md`) and applies its rule: the registered runs start only if
@@ -28,7 +40,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
 - Its default limit per run is 48 h instead of 36 h (operator, 2026-12-31): the fine runs need about twice as many
   steps as planned. The limit only stops a solve that hangs.
 
-### Added — the flapping-wing grid study (Stage 24, not run yet)
+### Added — the flapping-wing grid study (Stage 24, starts after the foil study)
 
 - `scripts/wing_grid_study.py` runs one point of the approved grid and time-step study
   (`docs/operator/flapping-wing-compute-plan.md`) and applies its rule: no registered wing starts while the
@@ -1327,7 +1339,8 @@ Optimizer-mission refocus continued + the Stage-10 output-validity bar.
   CODEOWNERS 1-approval; `enforce_admins: false` for solo-admin self-merge
 - Post-stage handoff: `docs/handoffs/STAGE-01-scaffolding-and-conventions-DONE-2026-05-17.md`
 
-[Unreleased]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ernesto01louis/aero-research-platform/compare/v0.0.20...v0.1.0
