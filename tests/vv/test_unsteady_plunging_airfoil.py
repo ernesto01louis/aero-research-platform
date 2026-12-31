@@ -1,8 +1,8 @@
 """Stage 11 V&V test — plunging-airfoil thrust vs Heathcote-Gursul (cluster-bound, slow).
 
 A rigid plunging NACA-0012 (Re=1e4, h0/c=0.175, St=0.4) must reach a periodic steady state
-and its time-averaged thrust coefficient must match the Heathcote & Gursul (2007) rigid-foil
-value within the 15% honest band. Laminar 2-D. Cluster-only, multi-hour.
+and its time-averaged thrust coefficient must match Heathcote's 2-D rigid-foil value (thesis
+Fig 6.7, ADR-054) within the 15% band. Laminar 2-D. Cluster-only, multi-hour.
 """
 
 from __future__ import annotations
@@ -28,5 +28,5 @@ def test_plunging_airfoil_thrust_within_band(
     ct = result.metric("thrust_coefficient")
     assert result.status == "pass", (
         f"plunging-foil C_T error {ct.error:.2%} exceeds {ct.tolerance:.0%} "
-        "(investigate; fall back to the trend check, do not relax the tolerance)"
+        "(investigate, do not relax the tolerance)"
     )

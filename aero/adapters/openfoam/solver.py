@@ -575,6 +575,17 @@ class OpenFOAMSolver(Solver):
                 scalars["thrust_coefficient"] = metrics.thrust_coefficient
                 scalars["power_coefficient"] = metrics.power_coefficient
                 scalars["strouhal_heave"] = metrics.strouhal
+                # The convergence check above watches the lift only. Report how much the thrust
+                # still changes from cycle to cycle, so a case can judge its mean (ADR-054 D5).
+                per_cycle = segment_cycles(
+                    Signal.from_arrays(
+                        ft[ftail], -(fp[ftail, 0] + fv[ftail, 0]) / q_aref, name="thrust"
+                    ),
+                    period=period,
+                ).per_cycle_mean
+                scalars["thrust_cycles"] = float(len(per_cycle))
+                if len(per_cycle) >= 2:
+                    scalars["thrust_cycle_std"] = float(np.std(per_cycle, ddof=1))
                 if metrics.propulsive_efficiency is not None:
                     scalars["propulsive_efficiency"] = metrics.propulsive_efficiency
 
