@@ -637,9 +637,19 @@ class BenchmarkRunner:
         This is the verification path the mesh sweep uses: a Grid Convergence
         Index compares a solution against itself at three resolutions, so it
         needs the measured scalar but not the (validation) reference data.
+
+        A solve that ends without a result is logged like in :meth:`run`, but under the study tag
+        `<case>-sweep`, which the gate ignores.
         """
         _check_tuple_describes(case, provenance, repo_root)
-        measured, mesh, result = self._drive(case, provenance)
+        try:
+            measured, mesh, result = self._drive(case, provenance)
+        except SolveFailedError as exc:
+            if log_mlflow:
+                exc.mlflow_run_id = self._log_failure(
+                    case, provenance, exc, validation_tag=f"{case.name}-sweep"
+                )
+            raise
         if metric not in measured:
             raise BenchmarkError(f"{case.name}: evaluate() produced no metric {metric!r}")
         value = measured[metric]
@@ -695,7 +705,12 @@ class BenchmarkRunner:
             return str(run.info.run_id)
 
     def _log_failure(
-        self, case: BenchmarkCase, provenance: AnyProvenanceTuple, failure: SolveFailedError
+        self,
+        case: BenchmarkCase,
+        provenance: AnyProvenanceTuple,
+        failure: SolveFailedError,
+        *,
+        validation_tag: str | None = None,
     ) -> str:
         """Log a solve that ended without a result: the four terms, the reason, and no number."""
         from aero.provenance.mlflow import log_artifact, log_text, start_provenance_run
@@ -710,7 +725,7 @@ class BenchmarkRunner:
             db_dsn=self.db_dsn,
             stage=self.stage,
             extra_tags={
-                "validation_tag": case.name,
+                "validation_tag": validation_tag or case.name,
                 "solver_version": self.solver_version,
                 "vv_status": "fail",
                 "vv_failure": failure.reason,

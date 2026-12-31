@@ -131,6 +131,7 @@ def _run(
     mesh: ExecResult | None = None,
     solve: ExecResult | None = None,
     solver: _Solver | None = None,
+    study: bool = False,
     **kw: Any,
 ) -> Any:
     runner = BenchmarkRunner(
@@ -141,7 +142,10 @@ def _run(
         db_dsn="unused",
         solver_version="fake",
     )
-    return runner.run(_Case(outcome), provenance=run_tuple(), repo_root=REPO, **kw)
+    case: Any = _Case(outcome)
+    if study:
+        return runner.measure_scalar(case, "cd", provenance=run_tuple(), repo_root=REPO, **kw)
+    return runner.run(case, provenance=run_tuple(), repo_root=REPO, **kw)
 
 
 @pytest.mark.parametrize(
@@ -208,6 +212,21 @@ def test_log_mlflow_false_logs_no_failure(logged: _Logged) -> None:
     with pytest.raises(SolveFailedError) as caught:
         _run(solve=_exec(1), log_mlflow=False)
     assert caught.value.mlflow_run_id is None and logged.runs == []
+
+
+def test_a_failed_study_run_is_logged_where_the_gate_does_not_look(logged: _Logged) -> None:
+    """`measure_scalar` logged nothing for a failed solve; the gate asks for exactly `<case>`."""
+    with pytest.raises(SolveFailedError) as caught:
+        _run(NotConvergedError("still drifting"), study=True)
+    (run,) = logged.runs
+    assert run["tags"]["validation_tag"] == "blasius_flat_plate-sweep"
+    assert (run["tags"]["vv_status"], run["tags"]["vv_failure"]) == ("fail", "not-converged")
+    assert run["metrics"] == {} and caught.value.mlflow_run_id == "run-1"
+    with pytest.raises(SolveFailedError):
+        _run(solve=_exec(1), study=True, log_mlflow=False)
+    with pytest.raises(BenchmarkError, match="lost to infrastructure"):
+        _run(solve=_exec(4, interrupted="vanished"), study=True)
+    assert len(logged.runs) == 1
 
 
 def test_a_measured_run_is_unchanged(logged: _Logged) -> None:

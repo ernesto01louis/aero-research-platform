@@ -1,6 +1,7 @@
-# Compute plan for the flapping-wing runs (DRAFT, 2026-12-30)
+# Compute plan for the flapping-wing runs (APPROVED 2026-12-31)
 
-**Not approved.** Nothing in this plan runs before the operator accepts it. It covers what
+**Approved by the operator on 2026-12-31 as written, with every recommendation (D1 to D6),** before any run
+("Yes go ahead"). The merge of the pull request for this plan keeps its own approval. The plan covers what
 [ADR-055](../adrs/ADR-055-flapping-wing-reference-on-the-plotted-scale.md) asks for: a short run across
 t = 100, a grid and time-step study, and then the three registered cases again. Results will go into the
 stage handoff, not into this file.
@@ -13,7 +14,7 @@ stage handoff, not into this file.
 - **Block B starts only if the force spikes are gone and the present mesh and time step are good enough**
   (rule below, fixed now).
 - **Expected result: the symmetrical wing passes, the advanced one lands close to the limit, the delayed one fails.**
-- **Two merges must come first.** One is approved already, the other needs its own approval.
+- **Two merges must come first.** One is done, the other needs its own approval.
 
 ## What the existing runs show
 
@@ -36,8 +37,8 @@ Read on 2026-12-30 from this week's runs and from July's, which are still on dis
 
 | Merge | Content | Approval |
 |---|---|---|
-| 1 | `stage-24-wbd-reference`: ADR-055, the new reference values, the exact motion table, the time mean | given on 2026-12-30 |
-| 2 | A new pull request for this plan (FULL CI run) | open |
+| 1 | `stage-24-wbd-reference`: ADR-055, the new reference values, the exact motion table, the time mean | given on 2026-12-30, merged on 2026-12-31 (#96) |
+| 2 | `stage-24-wing-study`, for this plan (FULL CI run) | open |
 
 The second one contains:
 
@@ -95,6 +96,20 @@ What follows from it:
   mesh about 73 to 97 h.
 
 The rule uses only our own results, never the distance to the experiment.
+
+### Added on 2026-12-31, before any run
+
+Where the plan says nothing, `scripts/wing_grid_study.py` takes the careful side. The rule itself is unchanged.
+
+- **A study run that finishes but does not settle, or that is missing,** holds its own wing back for the operator.
+  Without both present runs there is no decision at all.
+- **A present run that does not settle keeps its record,** because the force jumps are counted from it. A failed study
+  run is now logged in MLflow, too, under `<case>-sweep`. Before, it left nothing.
+- **The time step is measured, not assumed.** The rule uses the number of steps per cycle that each run really took.
+- **Whether the time step stays the same on all three meshes was checked again,** because on the plunging foils it
+  shrinks with the square of the cell size. The July fields say it will stay on the wings: the cell that sets it lies 0.05 to
+  0.07 chords from the wall, both its sides scale with the mesh, and the flow speed there hardly changes. The check after
+  one hour confirms it or not.
 
 ## Block B: the registered cases, 23 to 28 h
 
