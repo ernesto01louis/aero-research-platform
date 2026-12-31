@@ -37,6 +37,22 @@ A concept DOI can be **reserved** before the first release and written into
    DOI**; the concept DOI updates to point at it.
 3. No manual upload step — the GitHub Release is the trigger.
 
+## Replacing the webhook token (operator)
+
+Switching the repository off and on keeps the old token. Only disconnecting GitHub deletes it. Done on 2026-12-31.
+
+1. **Have a password first.** Zenodo hides **Disconnect** when GitHub is the only way to sign in. Log out, then
+   **Login → Forgot password?**.
+2. **Profile menu → GitHub:** note which repositories are on. Disconnecting switches all of them off.
+3. **Linked accounts → Disconnect** next to GitHub. Wait about five minutes, because Zenodo removes its webhooks in the
+   background.
+4. **Linked accounts → Connect**, then **GitHub** and switch the repository on. If it is already on, switch it off and on.
+   Reload the page: the repository must now stand under **Enabled Repositories**. Check this before every Release.
+5. In the repository's **Settings → Webhooks** there is exactly one `zenodo.org` entry. Its address contains the token.
+
+Published records and the DOI series are kept. Publish no Release while the switch is off: it would not be archived.
+If that happened (as at `v0.1.3`), switch it on, set the Release back to draft and publish it again. Tag, notes and files stay.
+
 ## Notes
 
 - Zenodo only archives **GitHub Releases**, not bare tags — create the Release.
@@ -58,3 +74,4 @@ and `scripts/release_readiness.py --gate joss` requires it. Concept DOI: `10.528
 | v0.1.0 | [`10.5281/zenodo.23396402`](https://doi.org/10.5281/zenodo.23396402) (record 23396402) | 2026-10-15 |
 | v0.1.1 | none: tagged, no GitHub Release (the operator's choice) | — |
 | v0.1.2 | [`10.5281/zenodo.25639632`](https://doi.org/10.5281/zenodo.25639632) (record 25639632) | 2026-12-25 |
+| v0.1.3 | [`10.5281/zenodo.25842271`](https://doi.org/10.5281/zenodo.25842271) (record 25842271) | 2026-12-31 |

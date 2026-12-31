@@ -14,11 +14,18 @@ next_stage: 25
 next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 ---
 
-# Stage 24 — Foundation III: Run the Registry — COMPLETE (v0.1.3 not tagged yet)
+# Stage 24 — Foundation III: Run the Registry — COMPLETE (v0.1.3 tagged)
 
 > **Stage 24 is `complete`: GO.** All 19 cases that can run have run once through the registry path, under both v1
 > schemes, and were read back: **7 pass, 12 fail**, each failure with a first diagnosis (§6a). `git_sha_end` is the last code
-> commit of the release pull request (`4ffb45b`). The operator still merges it, cuts the tag and publishes the Release.
+> commit of the release pull request (`4ffb45b`).
+>
+> **`v0.1.3` is tagged and published (2026-12-31),** each step with the operator's approval. #98 merged at 14:36 UTC as `9ec25fc`;
+> `release_readiness.py --gate release --online` printed `READY TO TAG v0.1.3 at 9ec25fc` (12/12 PASS); the files come from
+> `release-readiness` run 52989398358, dispatched before the tag; annotated tag object `c383f2c`; `tag-handoff-gate` run
+> 53004607634 succeeded. Zenodo archived the GitHub Release as
+> **10.5281/zenodo.25842271**. The first publication at 17:02 UTC did not reach Zenodo, because the repository's switch
+> there was still off. The same Release was published again at 17:49 UTC, with tag, notes and files unchanged.
 >
 > - **The V&V gate stays RED** (openfoam: 7 pass, 12 fail, 2 deferred). That is this stage's result, not a gap in it.
 > - **The main finding:** most of the misses come from our own set-up or reference, not from the solver. Two references were misread
@@ -38,7 +45,7 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 | 3 | Every active-stack case runs once through the registry path, and is read back | ✅ | 19 of 19, all read back: 7 pass, 12 fail |
 | 4 | The triage, one row per case | ✅ | §6a, all three waves |
 | 5 | The gate change (D1, D5) | ✅ | D5 since #92; D1 (`--require-v1`) is the default since 2026-12-31 |
-| 6 | The close: `v0.1.3` | ⚠️ | prepared: version, CHANGELOG, release notes, Stage-25 prompt. Merge, tag and Release are the operator's |
+| 6 | The close: `v0.1.3` | ✅ | #98 merged, tag and GitHub Release published, DOI 10.5281/zenodo.25842271; the Stage-25 prompt is written |
 
 (✅ = done, ⚠️ = partial, ❌ = not done / blocked)
 
@@ -358,8 +365,8 @@ The first eight ran one after another on aero-build, the last two side by side o
   `docs/operator/plunging-foil-compute-plan.md`, **approved by the operator on 2026-12-29 as written**. Block
   A (the grid study) runs since 2026-12-31, 02:15 UTC. Its results go into the Stage-25 handoff.
 - **Operator:**
-  - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
-    settings, reconnect, switch the repository back on);
+  - ~~replace the Zenodo webhook token~~ done on 2026-12-31: the operator disconnected GitHub in Zenodo, reconnected it and
+    switched the repository back on. `v0.1.3` was archived over the new connection;
   - the Vault stays sealed until it is needed (signing a new SIF). Back up `/etc/aero/minio.env` and
     `/etc/aero/mlflow.env` on LXC 212 first, because the Vault Agent rewrites both.
 - **Storage keys:** the Vault copy `aero/minio/dvc-sa` is outdated; MLflow's MinIO account still

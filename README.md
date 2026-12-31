@@ -19,7 +19,7 @@ for scope.
 ## Status
 
 <!-- STATUS:START -->
-**Latest tag:** v0.1.3 (not yet tagged)  ·  **Status:** complete  ·  **Completed:** 2026-12-31
+**Latest tag:** v0.1.3  ·  **Status:** complete  ·  **Completed:** 2026-12-31
 
 **Stage 24 — Foundation III: Run the Registry** — most recent stage.
 
