@@ -9,12 +9,29 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
 
 ### Fixed — a wrong reference, found while diagnosing the plunging foils (Stage 24)
 
-- **The plunging-foil thrust reference was read from the wrong axis.** `thrust.csv` takes thesis Fig 2.9 as
+- **The plunging-foil thrust reference was read from the wrong axis.** `thrust.csv` took thesis Fig 2.9 as
   thrust against Strouhal number; it is thrust against reduced frequency at one constant St. ADR-054
   (accepted 2026-12-29) replaces the values with Fig 6.7, digitized by
   `scripts/stage24_digitize_hg_fig67.py`. Dated errata mark the statements that
   relied on it (ADR-021, ADR-022, the 0.0.12 and 0.0.13 entries below, the Stage 11 to 13 handoffs, the
-  July 2026 external review). No tolerance moved, no recorded run changed.
+  July 2026 external review). No tolerance moved, no recorded run changed. The five cases keep their
+  `fail` until new runs replace them.
+- **A plunging foil gets no verdict from an average that is too short** (ADR-054 D5). The loader's
+  convergence check watches the lift only, and at St 0.4 the thrust keeps changing from cycle to cycle.
+  `evaluate` now raises `NotConvergedError` unless the mean thrust is known to 5 % (95 % confidence).
+
+### Added — the plunging-foil grid study (Stage 24, not run yet)
+
+- `scripts/foil_grid_study.py` runs one point of the approved grid and time-step study
+  (`docs/operator/plunging-foil-compute-plan.md`) and applies its rule: the registered runs start only if
+  the numerical uncertainty of the present mesh is at most 5 % in all four cases.
+
+### Changed — plunging foils (Stage 24)
+
+- **`refined()` scales every cell.** It changed only the cell counts, so a mesh study left the cells at the
+  wall and at both edges as they were. The present mesh is unchanged, byte for byte. The spec gains
+  `first_cell_front` and `first_cell_wake`, so the `config_hash` of all five cases moves.
+- **The St 0.4 case runs 103 plunge cycles instead of 23**, so that its mean thrust can be known to 5 %.
 
 - **The flapping-wing reference was on twice our scale.** `mean_coefficients.csv` held averages that Wang, Birch and Dickinson
   (2004) print in their text. They are 2.0 times the means of the paper's own plotted curves, which use our
