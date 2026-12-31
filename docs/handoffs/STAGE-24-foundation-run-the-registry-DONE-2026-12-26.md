@@ -17,8 +17,7 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 # Stage 24 — Foundation III: Run the Registry — IN PROGRESS
 
 > **Stage 24 is open and `partial`.** The compute plan is approved, both preparatory pull requests are
-> merged (#90, #92). Waves 1 and 2 are done (6 pass, 9 fail, §6a) and `turek_hron_fsi3` passes. The three
-> flapping wings, the last cases, have been running since 2026-12-29 16:02 UTC.
+> merged (#90, #92). All 19 cases have run: 7 pass, 12 fail, each with a first diagnosis (§6a).
 >
 > - **The prompt of record** is `docs/handoff-bundle/STAGE-24-foundation-run-the-registry.md`.
 > - **The compute plan** is `docs/operator/stage-24-compute-plan.md`, approved by the operator on
@@ -33,8 +32,8 @@ next_stage_name: "Stage 25 — Foundation IV: The Turbulent Canonical Cases"
 |---|---|:-:|---|
 | 1 | Bookkeeping (first commit) | ✅ | `.aero-stage` 24, Dependabot prefix `ci(stage-24)`, this handoff, README regenerated |
 | 2 | The compute plan, approved before the first run | ✅ | approved 2026-12-26 (§2) |
-| 3 | Every active-stack case runs once through the registry path, and is read back | ⚠️ | 16 of 19 done: waves 1 and 2, and `turek_hron_fsi3`; the three wings are running |
-| 4 | The triage, one row per case | ⚠️ | waves 1 and 2 in §6a; the wings are open |
+| 3 | Every active-stack case runs once through the registry path, and is read back | ✅ | 19 of 19, all read back: 7 pass, 12 fail |
+| 4 | The triage, one row per case | ✅ | §6a, all three waves |
 | 5 | The gate change (D1, D5) | ⚠️ | D5 is on; D1 is built (`--require-v1`) and becomes the default after wave 3 |
 | 6 | The close: `v0.1.3` | ❌ | — |
 
@@ -70,6 +69,10 @@ The operator approved the plan on 2026-12-26 with all of its recommendations:
 
 **ADR-054, accepted by the operator on 2026-12-29** ("yes, I accept ADR-054 as written"): the plunging-foil
 reference moves to thesis Fig 6.7, the 15 % tolerance stays, and only new runs can change a verdict.
+
+**Merges, approved by the operator on 2026-12-29** ("open the pull requests once the wings are done", "merge
+the pull requests once their checks pass"): the pull requests of `stage-24-wave-results`,
+`stage-24-foil-reference` and `stage-24-foil-study`, in this order. Tags and releases are not included.
 
 ## 3. Deviations from the stage plan
 
@@ -259,21 +262,84 @@ The first eight ran one after another on aero-build, the last two side by side o
   3. a grid and time-step study, more cycles at St 0.4, and efficiency as a second quantity;
   4. a check of every other digitized reference against its figure, axis labels first.
 
-### Wave 3 so far
+### Wave 3 (2026-12-26, 23:35 UTC to 2026-12-30, 19:20 UTC)
 
-- `turek_hron_fsi3`: **pass** on all five quantities (errors 0.9 to 4.7 %), MLflow
-  `477b2cc559ac4bdfa5778fe956535269`, 32.0 h against 20.3 h estimated. The slowdown is not explained yet.
+| Case | Result | Measured | Wall time (estimate) | MLflow run |
+|---|---|---|---|---|
+| `turek_hron_fsi3` | **pass** | all five quantities, errors 0.9 to 4.7 % | 32.0 h (20.3) | `477b2cc559ac4bdfa5778fe956535269` |
+| `flapping_wing_wbd2004` | **fail** | not converged; no value logged | 23.1 h (25.6) | `540cd8fd1576421a8870bdb4119fc593` |
+| `flapping_wing_wbd2004_advanced` | **fail** | not converged; no value logged | 22.6 h (25.0) | `fe1eb4c5ba994aeeab1d3df5f2bd0950` |
+| `flapping_wing_wbd2004_delayed` | **fail** | not converged; no value logged | 27.3 h (30.7) | `07fbf2ab4d64410aab518167f42f49de` |
+
+- **FSI3's slowdown** is not explained yet.
 - **The wings started 32 h late.** The load beside FSI3 was 10.7 of 16 CPUs, so the queue held them
   back as planned. Nothing started them when FSI3 ended on 2026-12-28 07:40 UTC, because the watcher
   had died with its session. They were started by hand on 2026-12-29 at 16:02 UTC. A hold needs a waiter
   that does not depend on a session.
 
+### The three flapping wings: force spikes from t = 100 on, and a reference on another scale
+
+- **Measured:** the convergence rule rejects all three because the lift peaks change from cycle to cycle. The runs repeat
+  July's cycle by cycle.
+- **Likely cause, supported by this run's output: the motion table is rounded.** `flapping_motion_table` writes time
+  with 8 significant digits, so from t = 100 on its steps are only exact to 1e-5 instead of 1e-6. The standard and
+  the advanced wing have no force spike above 0.1 between the ramp and t = 100. The first ones come at t = 100.01 and
+  101.79, and 2908 and 2207 follow. Table rows with a spike carry about 13 times the rounding error
+  (in acceleration) of the other rows. That would explain why two different
+  motions jumped in the same cycle. A run with an exact table has not been made.
+- **Without the spikes the first two are periodic:** the platform's own rule accepts their record up to t = 100
+  (7 and 5 settled cycles of 11). The delayed wing is not: its lift per cycle still
+  runs from -0.01 to 0.30 after cycle 8, and it had small spikes before t = 100.
+- **The July miss, shown from the source: the reference is on twice our scale.** Wang, Birch and
+  Dickinson divide forces by the largest quasi-steady force, and so do we. Their plotted curves (Figs 2 to 4)
+  follow that. The averages printed in their text do not: all six experimental ones are 1.99 to 2.00 times the
+  mean of the plotted curve, read from the vector graphics of the PDF. Their quasi-steady averages show the same
+  without any figure: Eq 14 gives 0.374, 0.469 and 0.374, and the paper prints 0.75, 0.95 and 0.75.
+  `mean_coefficients.csv` holds the printed values. The paper does not say where the factor comes from.
+- **An independent simulation confirms our scale.** Bos et al. (2008, J Fluid Mech 594:341) computed the symmetrical
+  wing with the same definition. Their printed averages (0.84 and 1.47) are twice their plotted ones too. Our drag
+  curve follows theirs with a correlation of 0.99, and a best factor of 0.98.
+
+| Timing | C_L, ours | Experiment, plotted | Their 2-D, plotted | `mean_coefficients.csv` | Ours against half of it | C_D, ours | Experiment, plotted | Their 2-D, plotted |
+|---|---|---|---|---|---|---|---|---|
+| symmetrical | 0.467 | 0.43 | 0.41 | 0.86 | +9 % | 0.712 | 0.67 | 0.71 |
+| advanced | 0.573 | 0.47 | 0.50 | 0.93 | +23 % | 0.730 | 0.64 | 0.65 |
+| delayed | 0.106 | 0.19 | 0.11 | 0.38 | -44 % | 0.875 | 0.55 | 0.62 |
+
+- **That table is a comparison, not a result.** Our values are time means from cycle 9 on, theirs come from
+  the first four cycles (2-D: the last two of them). All three cases stay `fail`. The limit is 25 %, and only the
+  symmetrical timing was pre-registered as a gate. The authors also warn that 2-D and 3-D coefficients
+  should "strictly speaking" not be compared with each other.
+- **The advanced wing is close in the mean only.** Its lift curve does not follow the paper (correlation 0.65 with
+  the experiment, 0.22 with their 2-D), so a pass there could be right for the wrong reason.
+- **Correction to Stage 14:** its root cause ("overset wake-capture dissipation") has no support left. Drag was
+  half of the reference too, and a finer mesh changed the lift by less than 1 %.
+- **A third defect, hidden so far:** `_load_flapping` takes the plain mean of the samples, but the time step
+  varies. It would report 0.54 instead of 0.47 for the standard wing. July's 0.467 came from a script
+  that weights by time. The thrust of the plunging foils is weighted by time too and is not affected. The mean
+  Cd and Cl of `_load_moving` and `_load_transient` have the same flaw. The only scored one is the mean drag of
+  `turek_hron_cfd3`, where the time step hardly varies and the difference is 0.003 %. The unscored Cd of the
+  lock-in cylinder is 1.3 % too high.
+- **What repeats the error:** `reference.md` and `mean_coefficients.csv`, the case docstring, the pre-registration,
+  the Stage 14 handoff and CHANGELOG entry, `data/vv/stage14_flapping_nogo.json`, and ADR-026, which gives this
+  NO-GO as a reason to demonstrate the optimizer on an airfoil. The committed crate
+  `stage14-rigid-flapping-wbd2004` contains it as well. Crates are immutable, so its correction goes beside it.
+- **The fix has a pull request of its own,** from branch `stage-24-wbd-reference`. The operator accepted ADR-055 and
+  approved that merge on 2026-12-30. It brings the new reference values, a motion table with 12 digits, the
+  time-weighted mean in `_load_flapping` and the dated errata. The ADR says openly that our numbers were known first and
+  that the change favours us. The 25 % limit stays.
+- **Then, under a compute plan of its own:** a short run across t = 100 to test the cause, all three wings again, and a mesh
+  and time-step study before anything is called validated.
+
 ## 7. Open items for the next stage (and beyond)
 
-- **Wave 3:** the three wings, then their read-back and diagnosis.
+- **The flapping wings:** three separate defects (§6a). ADR-055 is accepted, and its pull request (branch
+  `stage-24-wbd-reference`) fixes them. The new runs need an approved compute plan.
 - **ADR-054 is accepted (2026-12-29); its change waits for a merge.** Branch `stage-24-foil-reference` holds
   the new plunging-foil values and the check of clause D5. The pull request opens when the wings are done.
-  New runs need a compute plan, which also sets the longer run at St 0.4.
+  The new runs, the grid study and the longer run at St 0.4 are in
+  `docs/operator/plunging-foil-compute-plan.md`, **approved by the operator on 2026-12-29 as written**. The runs
+  start after the wings and three merges: this branch, `stage-24-foil-reference` and `stage-24-foil-study`.
 - **Operator:**
   - replace the Zenodo webhook token before the next release (disconnect GitHub in the Zenodo account
     settings, reconnect, switch the repository back on);
@@ -295,6 +361,7 @@ The first eight ran one after another on aero-build, the last two side by side o
 ## 9. Artifacts produced
 
 - `docs/operator/stage-24-compute-plan.md`.
+- `docs/operator/plunging-foil-compute-plan.md` (approved 2026-12-29).
 - `docs/adrs/ADR-054-plunging-foil-reference-from-fig-6-7.md` (accepted), with
   `scripts/stage24_digitize_hg_fig67.py` and
   `data/references/unsteady/plunging_airfoil_hg2007/fig67_digitization.csv`.
