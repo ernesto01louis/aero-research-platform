@@ -1,24 +1,23 @@
 """Rigid plunging airfoil — time-averaged thrust vs Heathcote-Gursul (2007).
 
-A rigid NACA-0012 heaving sinusoidally (amplitude h0/c = 0.175) in a freestream produces
-net thrust above a critical Strouhal number St = 2 f h0 / U. Heathcote & Gursul (2007,
-AIAA J 45(5):1066-1079) measured the rigid ("steel") foil mean thrust coefficient vs St at
-Re = 1e4-3e4 (they report the thrust to be Reynolds-independent over that range). This is
-the Stage-11 experiment-anchored ladder rung (VALIDATE-AGAINST-EXPERIMENT).
+A rigid NACA-0012 heaving sinusoidally (amplitude h0/c = 0.175) in a freestream produces net
+thrust that grows steeply with the Strouhal number St = 2 f h0 / U. The reference is the 2-D
+rigid NACA-0012 (end plates at both ends) at Re = 1e4 from Heathcote's PhD thesis, Fig 6.7: the
+same airfoil, amplitude, Reynolds number and flow dimension as the solve (ADR-054; reference.md
+holds the reading, its ``u95_input`` and the two superseded readings). This is the Stage-11
+experiment-anchored ladder rung (VALIDATE-AGAINST-EXPERIMENT).
 
-**Regime + tolerance (honest band, operator-approved).** Kept laminar / 2-D (transition is
-Stage 13): 2-D laminar Navier-Stokes reproduces the plunging-foil wake + thrust well at
-Re ~ 1e4 (the thrust is dominated by the leading-edge vortex + circulatory/added-mass
-pressure forces, not the boundary-layer state). The 15 % tolerance honestly reflects (i)
-the 2-D-laminar vs 3-D-transitional-experiment model gap, and (ii) the NACA-0012-vs-teardrop
-geometry substitution. **Fallback if the band is missed** (never relax to pass): validate
-the *trend* (C_T monotone in St; net-thrust threshold near St ~ 0.13) and/or a published
-CFD-reproduction value, documented as a CONCERN. Reference C_T values are digitized from the
-HG rigid-foil curve (see reference.md for the digitization provenance + u95_input).
+**Regime + tolerance (operator-approved).** 2-D, laminar or ``kOmegaSSTLM``. The 15 % tolerance is
+a contract and is never relaxed; if a case misses it, the miss gets a diagnosis.
+
+**No verdict from an average that is too short (ADR-054 D5).** The limit-cycle check in the loader
+watches the lift. At St = 0.4 the lift settles but the thrust keeps changing from cycle to cycle,
+so ``evaluate`` also requires the mean thrust to be known to 5 % (95 % confidence).
 """
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +26,7 @@ from aero.adapters.openfoam.plunging_airfoil import (
     PlungingAirfoilSpec,
     heave_frequency_for_strouhal,
 )
+from aero.postprocess._base import NotConvergedError
 from aero.vv._base import (
     MetricSpec,
     ReferenceData,
@@ -35,10 +35,12 @@ from aero.vv._base import (
     load_scalar_csv,
     scaled_count,
 )
+from aero.vv.statistical_uncertainty import _student_t_975
 
-_STROUHAL = 0.4  # anchor St = 2 f h0 / U (strong net thrust; the rigid-foil transition St)
+_STROUHAL = 0.4  # anchor St = 2 f h0 / U (strong net thrust)
 _AMP_RATIO = 0.175  # h0 / c (Heathcote-Gursul)
 _U_INF = 1.0  # dimensionless freestream (Re fixes nu)
+_MAX_MEAN_U95 = 0.05  # ADR-054 D5: 95 % half-width of the mean thrust, as a fraction of it
 
 
 def _variant_name(strouhal: float, turbulence_model: str) -> str:
@@ -56,9 +58,36 @@ def _spec_strouhal(spec: PlungingAirfoilSpec) -> float:
     return 2.0 * spec.motion.frequency * spec.motion.amplitude / _U_INF
 
 
+def _require_settled_mean(name: str, ct: float, scalars: dict[str, float]) -> None:
+    """Raise unless the mean thrust is known to `_MAX_MEAN_U95` (ADR-054 D5).
+
+    The cycles count as independent samples. Measured on the St = 0.4 run of 2026-12-26 their
+    lag-1 correlation is -0.15, so the half-width is not understated.
+    """
+    n, std = int(scalars.get("thrust_cycles", 0)), scalars.get("thrust_cycle_std")
+    if n < 2 or std is None:
+        raise NotConvergedError(f"{name}: {n} whole thrust cycles, too few to judge the mean")
+    half_width = _student_t_975(n - 1) * std / math.sqrt(n)
+    if not half_width <= _MAX_MEAN_U95 * abs(ct):
+        raise NotConvergedError(
+            f"{name}: the mean thrust {ct:.4g} is known only to +/- {half_width:.2g} (95 %) from "
+            f"{n} cycles; ADR-054 D5 requires {_MAX_MEAN_U95:.0%} of the mean. Run more cycles."
+        )
+
+
+def _period(strouhal: float) -> float:
+    """One plunge cycle T = 2 h0 / St, in convective times."""
+    return 2.0 * _AMP_RATIO / strouhal
+
+
 def _end_time_for_strouhal(strouhal: float) -> float:
-    """~22 plunge periods (T = 2 h0 / St convective times) — settle + a >=8-cycle tail."""
-    return 8.0 / strouhal
+    """How long a registered case runs, in convective times.
+
+    St 0.2 and 0.3 settle within 10 cycles: ~22 cycles leave a tail of at least 8. St 0.4 never
+    repeats itself, so its mean needs 100 counted cycles to be known to 5 % (ADR-054 D5; the
+    plunging-foil compute plan). 103 cycles leave room for the start-up.
+    """
+    return 103 * _period(strouhal) if strouhal == _STROUHAL else 8.0 / strouhal
 
 
 class PlungingAirfoilHG2007:
@@ -67,7 +96,7 @@ class PlungingAirfoilHG2007:
     name = "plunging_airfoil_hg2007"
     description = (
         "Rigid plunging NACA-0012 (Re=1e4, h0/c=0.175, St=0.4) — time-averaged thrust "
-        "coefficient vs Heathcote & Gursul 2007 rigid-foil experiment (laminar 2-D)."
+        "coefficient vs Heathcote's 2-D rigid-foil experiment (laminar 2-D)."
     )
     sweep_metric = "thrust_coefficient"
     #: The `.dvc` pointers this case reads (ADR-052 D1): none.
@@ -106,8 +135,6 @@ class PlungingAirfoilHG2007:
                 n_normal=70,
                 n_front=48,
                 n_wake=72,
-                # ~22 plunge periods: settle (~8-10) + a converged tail >= 8 cycles for
-                # batch-means. Period T = 2*h0/St convective times, so scale end time with 1/St.
                 end_time_convective=_end_time_for_strouhal(strouhal),
                 write_interval_convective=0.02,
                 max_courant=1.0,
@@ -132,7 +159,7 @@ class PlungingAirfoilHG2007:
         )
         return ReferenceData(
             case_name=self.name,
-            source="Heathcote & Gursul 2007 (AIAA J 45(5):1066-1079), rigid-foil mean thrust",
+            source="Heathcote PhD thesis (Univ. of Bath), Fig 6.7: 2-D rigid NACA-0012, Re=1e4",
             scalars={"thrust_coefficient": ct},
         )
 
@@ -153,6 +180,7 @@ class PlungingAirfoilHG2007:
                 f"{self.name}: SolveResult.scalars['thrust_coefficient'] missing — the moving "
                 "loader did not compute propulsion (is this a plunging-airfoil spec?)."
             )
+        _require_settled_mean(self.name, ct, solve.scalars)
         out: dict[str, float | Series] = {"thrust_coefficient": ct}
         # Also expose the cycle-mean Cd (a smooth Richardson target, C_T = -mean Cd) so the
         # space+time GCI (scripts/stage13_gci.py) can extrapolate it via measure_scalar. Not a
@@ -162,6 +190,14 @@ class PlungingAirfoilHG2007:
         return out
 
     def refined(self, ratio: float) -> PlungingAirfoilHG2007:
+        """A copy whose cells are all ``ratio`` times as large (``ratio < 1`` refines).
+
+        The cell counts and the graded first cells (wall, leading edge, trailing edge) scale
+        together. Until Stage 24 only the counts did, so a mesh study never touched the cells
+        that carry the boundary layer. The Courant limit stays, so the time step follows.
+        """
+        if ratio <= 0.0:
+            raise ValueError(f"refined ratio must be > 0, got {ratio}")
         s = self._spec
         return PlungingAirfoilHG2007(
             s.model_copy(
@@ -170,17 +206,27 @@ class PlungingAirfoilHG2007:
                     "n_normal": scaled_count(s.n_normal, ratio),
                     "n_front": scaled_count(s.n_front, ratio),
                     "n_wake": scaled_count(s.n_wake, ratio),
+                    "first_cell_height": s.first_cell_height * ratio,
+                    "first_cell_front": s.first_cell_front * ratio,
+                    "first_cell_wake": s.first_cell_wake * ratio,
                 }
             )
         )
 
+    def with_cycles(self, cycles: float) -> PlungingAirfoilHG2007:
+        """A copy that runs for ``cycles`` plunge cycles; mesh and time step stay."""
+        if cycles <= 0.0:
+            raise ValueError(f"cycles must be > 0, got {cycles}")
+        end = cycles * _period(self._strouhal)
+        return PlungingAirfoilHG2007(self._spec.model_copy(update={"end_time_convective": end}))
+
     def refined_dt(self, ratio: float) -> PlungingAirfoilHG2007:
-        """A copy with a COARSER timestep (``max_courant`` scaled by ``ratio``), fixed mesh.
+        """A copy with a scaled timestep (``max_courant`` times ``ratio``), fixed mesh.
 
         The temporal analogue of :meth:`refined` for a combined space+time GCI (the Stage-12
         cylinder pattern): the moving-mesh timestep is Courant-driven (``max_courant``), which
-        :meth:`refined` cannot touch. ``ratio == 1.0`` is the base (finest) dt; ``ratio > 1``
-        coarsens (a larger Courant cap -> larger dt).
+        :meth:`refined` leaves alone. ``ratio > 1`` coarsens (a larger Courant cap -> larger dt),
+        ``ratio < 1`` refines.
         """
         if ratio <= 0.0:
             raise ValueError(f"refined_dt ratio must be > 0, got {ratio}")
