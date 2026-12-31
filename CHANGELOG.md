@@ -26,6 +26,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Stage tags
   (`docs/operator/plunging-foil-compute-plan.md`) and applies its rule: the registered runs start only if
   the numerical uncertainty of the present mesh is at most 5 % in all four cases.
 
+### Added — the flapping-wing grid study (Stage 24, not run yet)
+
+- `scripts/wing_grid_study.py` runs one point of the approved grid and time-step study
+  (`docs/operator/flapping-wing-compute-plan.md`) and applies its rule: no registered wing starts while the
+  force spikes after t = 100 are still there, and a wing whose numerical uncertainty is over 8 % waits for the operator.
+- **`refined()` of the flapping wing scales every cell,** including the first cell at the wall and the outer mesh. The
+  registered cases are unchanged, byte for byte, and so is their `config_hash`.
+- **A failed study run is logged** as `vv_status=fail` under `<case>-sweep`, which the gate ignores.
+  `measure_scalar` logged nothing for it.
+
 ### Changed — plunging foils (Stage 24)
 
 - **`refined()` scales every cell.** It changed only the cell counts, so a mesh study left the cells at the

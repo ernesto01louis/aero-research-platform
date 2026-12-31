@@ -521,6 +521,7 @@ PORTED_DRIVERS = {
     "hosted_repro.py",
     "stage11_moving_vv.py",
     "stage18_turek_hron.py",
+    "wing_grid_study.py",
 }
 
 

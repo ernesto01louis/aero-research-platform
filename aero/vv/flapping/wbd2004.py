@@ -170,22 +170,39 @@ class FlappingWingWBD2004:
         return out
 
     def refined(self, ratio: float) -> FlappingWingWBD2004:
+        """A copy whose cells are all ``ratio`` times as large (``ratio < 1`` refines).
+
+        The wing mesh, its first cell at the wall and the background mesh scale together. Until
+        Stage 24 only the two cell counts of the wing mesh did, so a mesh study never touched the
+        cells at the wall or the outer cells, which are the largest ones. The Courant limit stays;
+        combine with :meth:`refined_dt` to keep the time step.
+        """
+        if ratio <= 0.0:
+            raise ValueError(f"refined ratio must be > 0, got {ratio}")
         s = self._spec
         return FlappingWingWBD2004(
             s.model_copy(
                 update={
                     "n_radial": scaled_count(s.n_radial, ratio),
                     "n_azimuthal": scaled_count(s.n_azimuthal, ratio),
+                    "radial_first_cell": s.radial_first_cell * ratio,
+                    # the spec asks for more than 8, and model_copy does not check it
+                    "background_cells": scaled_count(s.background_cells, ratio, minimum=9),
                 }
             )
         )
 
-    def refined_dt(self, ratio: float) -> FlappingWingWBD2004:
-        """A copy with a COARSER timestep (``max_courant`` scaled by ``ratio``), fixed mesh.
+    def with_cycles(self, cycles: float) -> FlappingWingWBD2004:
+        """A copy that runs for ``cycles`` flapping cycles; mesh and time step stay."""
+        if cycles <= 0.0:
+            raise ValueError(f"cycles must be > 0, got {cycles}")
+        return FlappingWingWBD2004(self._spec.model_copy(update={"end_time_cycles": cycles}))
 
-        The temporal arm of a space+time GCI (Stage-13 pattern): the moving-mesh timestep is
-        Courant-driven, so ``refined`` (mesh counts) cannot touch it. ``ratio == 1`` is the
-        finest dt; ``ratio > 1`` coarsens.
+    def refined_dt(self, ratio: float) -> FlappingWingWBD2004:
+        """A copy with a scaled time step (``max_courant`` times ``ratio``), fixed mesh.
+
+        The moving-mesh time step is Courant-driven, so :meth:`refined` alone also changes it.
+        ``ratio > 1`` coarsens, ``ratio < 1`` refines.
         """
         if ratio <= 0.0:
             raise ValueError(f"refined_dt ratio must be > 0, got {ratio}")
