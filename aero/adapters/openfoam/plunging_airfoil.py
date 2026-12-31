@@ -81,6 +81,12 @@ class PlungingAirfoilSpec(BaseModel):
     n_front: int = Field(default=50, gt=3)
     n_wake: int = Field(default=80, gt=3)
     first_cell_height: float = Field(default=5.0e-4, gt=0, description="Wall spacing (chords).")
+    first_cell_front: float = Field(
+        default=0.01, gt=0, description="Streamwise first cell ahead of the LE (chords)."
+    )
+    first_cell_wake: float = Field(
+        default=0.01, gt=0, description="Streamwise first cell behind the TE (chords)."
+    )
     turbulence_intensity: float = Field(
         default=0.001,
         gt=0,
@@ -116,6 +122,8 @@ def _mesh_spec(spec: PlungingAirfoilSpec) -> CaseSpec:
         n_front=spec.n_front,
         n_wake=spec.n_wake,
         first_cell_height=spec.first_cell_height,
+        first_cell_front=spec.first_cell_front,
+        first_cell_wake=spec.first_cell_wake,
     )
 
 

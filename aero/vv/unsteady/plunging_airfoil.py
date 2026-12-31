@@ -75,9 +75,19 @@ def _require_settled_mean(name: str, ct: float, scalars: dict[str, float]) -> No
         )
 
 
+def _period(strouhal: float) -> float:
+    """One plunge cycle T = 2 h0 / St, in convective times."""
+    return 2.0 * _AMP_RATIO / strouhal
+
+
 def _end_time_for_strouhal(strouhal: float) -> float:
-    """~22 plunge periods (T = 2 h0 / St convective times) — settle + a >=8-cycle tail."""
-    return 8.0 / strouhal
+    """How long a registered case runs, in convective times.
+
+    St 0.2 and 0.3 settle within 10 cycles: ~22 cycles leave a tail of at least 8. St 0.4 never
+    repeats itself, so its mean needs 100 counted cycles to be known to 5 % (ADR-054 D5; the
+    plunging-foil compute plan). 103 cycles leave room for the start-up.
+    """
+    return 103 * _period(strouhal) if strouhal == _STROUHAL else 8.0 / strouhal
 
 
 class PlungingAirfoilHG2007:
@@ -125,8 +135,6 @@ class PlungingAirfoilHG2007:
                 n_normal=70,
                 n_front=48,
                 n_wake=72,
-                # ~22 plunge periods: settle (~8-10) + a converged tail >= 8 cycles for
-                # batch-means. Period T = 2*h0/St convective times, so scale end time with 1/St.
                 end_time_convective=_end_time_for_strouhal(strouhal),
                 write_interval_convective=0.02,
                 max_courant=1.0,
@@ -182,6 +190,14 @@ class PlungingAirfoilHG2007:
         return out
 
     def refined(self, ratio: float) -> PlungingAirfoilHG2007:
+        """A copy whose cells are all ``ratio`` times as large (``ratio < 1`` refines).
+
+        The cell counts and the graded first cells (wall, leading edge, trailing edge) scale
+        together. Until Stage 24 only the counts did, so a mesh study never touched the cells
+        that carry the boundary layer. The Courant limit stays, so the time step follows.
+        """
+        if ratio <= 0.0:
+            raise ValueError(f"refined ratio must be > 0, got {ratio}")
         s = self._spec
         return PlungingAirfoilHG2007(
             s.model_copy(
@@ -190,17 +206,27 @@ class PlungingAirfoilHG2007:
                     "n_normal": scaled_count(s.n_normal, ratio),
                     "n_front": scaled_count(s.n_front, ratio),
                     "n_wake": scaled_count(s.n_wake, ratio),
+                    "first_cell_height": s.first_cell_height * ratio,
+                    "first_cell_front": s.first_cell_front * ratio,
+                    "first_cell_wake": s.first_cell_wake * ratio,
                 }
             )
         )
 
+    def with_cycles(self, cycles: float) -> PlungingAirfoilHG2007:
+        """A copy that runs for ``cycles`` plunge cycles; mesh and time step stay."""
+        if cycles <= 0.0:
+            raise ValueError(f"cycles must be > 0, got {cycles}")
+        end = cycles * _period(self._strouhal)
+        return PlungingAirfoilHG2007(self._spec.model_copy(update={"end_time_convective": end}))
+
     def refined_dt(self, ratio: float) -> PlungingAirfoilHG2007:
-        """A copy with a COARSER timestep (``max_courant`` scaled by ``ratio``), fixed mesh.
+        """A copy with a scaled timestep (``max_courant`` times ``ratio``), fixed mesh.
 
         The temporal analogue of :meth:`refined` for a combined space+time GCI (the Stage-12
         cylinder pattern): the moving-mesh timestep is Courant-driven (``max_courant``), which
-        :meth:`refined` cannot touch. ``ratio == 1.0`` is the base (finest) dt; ``ratio > 1``
-        coarsens (a larger Courant cap -> larger dt).
+        :meth:`refined` leaves alone. ``ratio > 1`` coarsens (a larger Courant cap -> larger dt),
+        ``ratio < 1`` refines.
         """
         if ratio <= 0.0:
             raise ValueError(f"refined_dt ratio must be > 0, got {ratio}")

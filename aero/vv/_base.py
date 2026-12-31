@@ -370,6 +370,9 @@ class ScalarObservation(BaseModel):
         description="Solver-native element count (Stage-07 rename of `n_cells`).",
     )
     mlflow_run_id: str | None = Field(default=None)
+    run_dir: str | None = Field(
+        default=None, description="Host path of the solve's output, for a study that reads it."
+    )
 
 
 # --- runner -------------------------------------------------------------------
@@ -651,6 +654,7 @@ class BenchmarkRunner:
             value=float(value),
             n_elements=n_elements,
             mlflow_run_id=mlflow_run_id,
+            run_dir=str(out) if (out := getattr(result, "output_host_path", None)) else None,
         )
 
     def _log(
