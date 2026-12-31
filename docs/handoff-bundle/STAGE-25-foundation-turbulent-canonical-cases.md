@@ -131,7 +131,7 @@ Both studies run by themselves as systemd units on the Proxmox host. They do not
 | Plan (approved) | `docs/operator/plunging-foil-compute-plan.md` | `docs/operator/flapping-wing-compute-plan.md` |
 | State | `aero-foil/`: `a/*.progress`, `a/records/`, `gate.progress` | `aero-wings/`: `start.progress`, `gate.progress`, `a/assessment.txt` |
 | Units | `aero-foil-*` | `aero-wing-*` |
-| Block A | since 2026-12-31, 02:15 UTC; expected end 2027-01-01, about 16:00 UTC | starts by itself once at most one foil run is left |
+| Block A | since 2026-12-31, 02:15 UTC; expected end 2027-01-01, about 16:30 UTC | starts by itself once at most one foil run is left |
 | Block B | **waits for the operator.** The 5 % rule can no longer be met: coarse and present mesh already differ by 5 to 12 % of the thrust | starts by itself if the plan's rule allows it |
 
 **For the foils:** give the operator the results and a new estimate for the registered runs (the plan asks for this).
@@ -143,6 +143,40 @@ Both studies run by themselves as systemd units on the Proxmox host. They do not
 
 **The rules of both plans stay as approved.** They use only our own results, never the distance to the experiment. A run lost
 to a restart or the network is repeated once. A run that fails on its own is not repeated: it gets its diagnosis.
+
+**State of the foil runs on 2026-12-31, 17:08 UTC** (all five healthy; ends extrapolated from the share of simulated time):
+
+| Run | Done | Expected end (UTC) | Time limit |
+|---|---|---|---|
+| St 0.2 laminar, half time step | 81 % | 12-31, 19:00 | 36 h |
+| St 0.3 laminar, fine | 50 % | 01-01, 07:00 | 36 h |
+| St 0.3 transition model, fine | 41 % | 01-01, 11:00 | 36 h |
+| St 0.2 laminar, fine | 39 % | 01-01, 14:00 | 48 h |
+| St 0.2 transition model, fine | 39 % | 01-01, 16:30 | 48 h |
+
+- Finished and read back: all four coarse runs, and St 0.3 laminar with half the time step.
+- The operator allows more than 36 h for every foil run. The two 48 h runs were handed to new watchers (`aero-foil-a-1b`, `-2b`).
+  Their logs are `a/*.fine.adopted.log`; the older `a/*.fine.log` of these two simply stops.
+- A fine foil run needs 2.3 times the steps of the present mesh, not 1.5 times as planned: the time step shrinks with the cell
+  size squared. Use this in the estimate for block B.
+- Progress: `python3 scripts/aero_progress.py --once`. Judge the pace over whole strokes only.
+- The gates of both studies start block B through `aero-stage24/wave.sh`. Keep the folder `/root/.local/state/aero-stage24/` and the
+  main checkout until both studies are finished.
+
+## Working setup
+
+- **Work in a git worktree of your own,** made from a fresh `origin/main`. The main checkout
+  (`/root/projects/aero-research-platform`) is six or more commits behind. Leave it alone while the studies run: they use its `.venv`.
+- **Never change that `.venv`** (no `uv sync`, no `pip install`) while a study runs. It still holds version 0.1.2, so
+  `test_installed_version_is_the_pyproject_version` fails there. Make a second environment for tests and commits:
+  `uv venv <dir>`, then `uv pip install --python <dir>/bin/python -e '<worktree>[dev]'`, and put `<dir>/bin` first on `PATH`.
+- **Commands that need MLflow** (`aero vv report`, the read-back) can use the main `.venv` with `PYTHONPATH=<worktree>`.
+- **Never bare `git stash`** in a worktree; the stash is shared.
+- **Merging an approved pull request** without a session: `/root/.local/state/aero-stage24/close/land.sh` is the tested pattern. It is
+  tied to one commit, waits for the 12 contexts and a quiet `main`, and stops at anything unexpected.
+- **Releasing, in this order:** merge, wait for CI on `main`, `release_readiness.py --gate release --online`, dispatch
+  `release-readiness` (it refuses once the tag exists), tag, wait for `tag-handoff-gate`, publish the Release with the built files,
+  then record the DOI in a small pull request.
 
 ## Infra, conventions and inherited notes
 
@@ -173,6 +207,8 @@ to a restart or the network is repeated once. A run that fails on its own is not
 - The Vault stays sealed until a new container has to be signed. Before unsealing it, back up `/etc/aero/minio.env` and
   `/etc/aero/mlflow.env` on LXC 212: the Vault Agent rewrites both.
 - Limiting MLflow's storage account to its own bucket, and deleting the disabled old account.
+- The foils' block B, once block A is assessed (see above).
+- Any run beyond the two approved plans, and every merge, tag and Release. All approvals given for Stage 24 are used up.
 
 ## POST-STAGE HANDOFF (mandatory)
 
